@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dama Rose | لوحة الإدارة</title>
+<title>Dama Rose | لوحة الإدارة</title><meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--g:#0C3730;--g2:#205044;--b:#D1B678;--c:#F8F5EE;--gold:#806126;--line:#D1B678;--danger:#962f2f}
@@ -16,40 +16,43 @@
 @media(max-width:1100px){.menu-item-fields{grid-template-columns:1fr 1fr}.menu-item-fields .field:nth-child(3){grid-column:1/-1}}
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{position:fixed;right:-255px;width:240px;z-index:20;transition:.2s}.side.open{right:0}.mobile{display:inline-block}.stats{grid-template-columns:1fr 1fr}.grid2,.menu-section-fields,.menu-item-fields{grid-template-columns:1fr}.menu-item-fields .field:nth-child(3){grid-column:auto}.content{padding:14px}.menu-section-top{align-items:stretch;flex-direction:column}}
 @media(max-width:500px){.stats{grid-template-columns:1fr}.perms{grid-template-columns:1fr}.variant{grid-template-columns:1fr 1fr}.variant .danger{grid-column:1/-1}}
+
+.bg-editor{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.8fr);gap:20px}.bg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bg-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.bg-preview-head .bg-actions{margin:0}.bg-frame-wrap{margin:12px auto;width:100%;max-width:100%;border:1px solid rgba(201,164,93,.45);border-radius:14px;overflow:hidden;background:#072A22}.bg-frame-wrap.mobile-view{max-width:390px}.bg-frame-wrap iframe{display:block;width:100%;height:620px;border:0}.bg-editor input[type=range]{width:100%;accent-color:#C9A45D;padding:0;border:0}.bg-editor button:disabled{opacity:.5;cursor:not-allowed}#bgStatus{min-height:1.5em;font-size:13px;line-height:1.7}@media(max-width:1000px){.bg-editor{grid-template-columns:1fr}.bg-frame-wrap iframe{height:540px}}
 </style>
+<link rel="stylesheet" href="/admin/admin-theme.css?v=20261212">
 </head>
 <body>
 <section id="loginView" class="login">
-<div class="login-card"><img src="../logo.png" alt="Dama Rose"><h1>لوحة إدارة Dama Rose</h1><p class="muted" style="text-align:center">دخول المديرين المصرح لهم فقط</p>
-<div class="field"><label>اسم المستخدم</label><input id="loginUser" autocomplete="username"></div>
-<div class="field"><label>كلمة المرور</label><input id="loginPass" type="password" autocomplete="current-password"></div>
-<div class="field hidden" id="setupTokenField"><label>رمز التهيئة لمرة واحدة</label><input id="setupToken" autocomplete="one-time-code"></div>
-<div id="loginError" style="color:#962f2f;margin-top:10px;font-size:13px"></div>
-<button class="btn gold" style="width:100%;margin-top:14px" id="loginBtn">تسجيل الدخول</button></div>
+<form id="loginForm" class="login-card"><img src="/logo.png" width="105" height="105" alt="Dama Rose"><h1>لوحة إدارة داما روز</h1><p class="muted login-caption">دخول المديرين المصرح لهم فقط</p>
+<div class="field"><label for="loginUser">اسم المستخدم</label><input id="loginUser" autocomplete="username" required></div>
+<div class="field"><label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" autocomplete="current-password" required></div>
+<div class="field hidden" id="setupTokenField"><label for="setupToken">رمز التهيئة لمرة واحدة</label><input id="setupToken" autocomplete="one-time-code"></div>
+<p id="loginError" role="status" aria-live="polite"></p>
+<button class="btn gold login-submit" id="loginBtn" type="submit">تسجيل الدخول</button><a id="openAdminPreview" class="btn ghost hidden" href="?mediaPreview=1">فتح معاينة اللوحة</a></form>
 </section>
 
 <div id="appView" class="app hidden">
-<aside class="side" id="side"><img src="../logo.png" alt="Dama Rose">
-<button class="navbtn active" data-page="dashboard">⌂ لوحة التحكم</button>
-<button class="navbtn" data-page="products">▦ المنتجات</button>
-<button class="navbtn" data-page="offers">٪ العروض</button>
-<button class="navbtn" data-page="textMenu">☷ المنيو</button>
-<button class="navbtn" data-page="managers" id="navManagers">♙ المدراء</button>
-<button class="navbtn" data-page="catalogInsights">إحصائيات الكتالوج والتسويق</button>
-<button class="navbtn" data-page="settings">⚙ الإعدادات</button>
-<button class="navbtn logout" id="logoutBtn">↪ تسجيل الخروج</button></aside>
-<main class="main"><header class="top"><div style="display:flex;gap:10px;align-items:center"><button class="btn ghost mobile" id="menuBtn">☰</button><h2 id="pageTitle">لوحة التحكم</h2></div><div><span class="pill" id="rolePill"></span> <b id="currentUser"></b></div></header>
-<div class="content"><div class="notice" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>احفظ تغييراتك أولًا، ثم اضغط «تحديث الموقع» لنشر أحدث المنتجات والصور للزوار.</span><button class="btn gold" id="dashSettings" type="button">فتح الإعدادات</button></div>
+<aside class="side" id="side"><a class="admin-brand" href="/" aria-label="Dama Rose"><img src="/logo.png" alt=""><span><strong>داما روز</strong><small>إدارة المتجر</small></span></a>
+<nav class="admin-nav" aria-label="أقسام لوحة الإدارة">
+<p class="admin-nav-label">المتجر</p><button class="navbtn active" type="button" data-page="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>لوحة التحكم</span></button><button class="navbtn" type="button" data-page="products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>المنتجات</span></button><button class="navbtn" type="button" data-page="offers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z M8 8h.01"/></svg><span>العروض</span></button><button class="navbtn" type="button" data-page="textMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16 M4 12h16 M4 19h16"/></svg><span>المنيو النصي</span></button><button class="navbtn" type="button" data-page="catalogInsights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 16v-5 M13 16V7 M18 16v-8"/></svg><span>إحصائيات الكتالوج</span></button>
+<p class="admin-nav-label">إدارة الموقع</p><button class="navbtn" type="button" data-page="media" id="navMedia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M3 17l5-5 4 4 4-6 5 7 M8 8h.01"/></svg><span>إدارة الصور والوسائط</span></button><button class="navbtn" type="button" data-page="pageBackgrounds" id="navPageBackgrounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M3 9h18 M8 9v11"/></svg><span>خلفيات الصفحات</span></button><button class="navbtn" type="button" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg><span>الإعدادات</span></button><button class="navbtn" type="button" data-page="managers" id="navManagers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M20 21v-2a4 4 0 0 0-2-3.5"/></svg><span>المدراء والصلاحيات</span></button></nav>
+<button class="navbtn logout" type="button" id="logoutBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6 M8 12h12 m-5-5 5 5-5 5"/></svg><span>تسجيل الخروج</span></button></aside>
+<button id="adminBackdrop" class="admin-backdrop hidden" type="button" aria-label="إغلاق القائمة" tabindex="-1"></button>
+<main class="main"><header class="top"><div class="admin-top-start"><button class="btn ghost mobile" id="menuBtn" type="button" aria-label="فتح القائمة" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><h2 id="pageTitle" tabindex="-1">لوحة التحكم</h2></div><div class="admin-session"><span class="pill" id="rolePill"></span><b id="currentUser"></b></div></header>
+<div class="content"><div class="notice admin-notice" id="adminNotice"><span>احفظ تغييراتك أولًا، ثم اضغط «تحديث الموقع» لنشر أحدث المنتجات والصور للزوار.</span><button class="btn gold" id="dashSettings" type="button">فتح الإعدادات</button></div>
 
-<section id="dashboard" class="page"><div class="stats">
-<div class="stat"><b id="sProducts">0</b><span>منتج</span></div><div class="stat"><b id="sPicks">0</b><span>الأكثر مبيعًا</span><button class="btn ghost" id="dashPicks" type="button" style="margin-top:8px;padding:6px 9px;font-size:12px">إدارة المختارات</button></div><div class="stat"><b id="sOffers">0</b><span>عرض</span></div><div class="stat"><b id="sManagers">0</b><span>مدير</span></div></div>
-<div class="panel"><h3>الأقسام</h3><p>بقلاوات · قشاطي · كنافة · نواشف · بوظة · هدايا داما روز</p></div></section>
+<section id="dashboard" class="page">
+<div class="admin-welcome"><div><p class="admin-eyebrow">DAMA ROSE</p><h1>نظرة عامة على المتجر</h1><p class="muted">المنتجات والعروض والصور في مكان واحد.</p></div><div class="admin-welcome-actions"><button class="btn gold" type="button" data-admin-shortcut="products">إدارة المنتجات</button><button class="btn ghost" type="button" id="dashMedia" data-admin-shortcut="media">إدارة الصور</button><a class="btn ghost" href="/" target="_blank" rel="noopener">فتح المتجر</a></div></div>
+<div class="stats admin-dashboard-stats"><div class="stat"><span>المنتجات</span><b id="sProducts">—</b></div><div class="stat"><span>الأكثر مبيعًا</span><b id="sPicks">—</b><button class="btn ghost" id="dashPicks" type="button">إدارة المختارات</button></div><div class="stat"><span>العروض</span><b id="sOffers">—</b></div><div class="stat"><span>المدراء</span><b id="sManagers">—</b></div></div>
+<div class="panel admin-categories"><h3>أقسام المتجر</h3><div class="admin-category-chips"><span>بقلاوات</span><span>قشاطي</span><span>كنافة</span><span>نواشف</span><span>بوظة</span><span>هدايا داما روز</span></div></div></section>
 
-<section id="products" class="page hidden"><div class="panel"><div class="panel-head"><h3>المنتجات</h3><button class="btn gold" id="addProduct">+ إضافة منتج</button></div><div id="productsWrap"></div></div></section>
+<section id="products" class="page hidden"><div class="panel"><div class="panel-head"><h3>المنتجات</h3><button class="btn gold" id="addProduct">+ إضافة منتج</button></div><div class="admin-catalog-search"><div class="field"><label for="adminProductSearch">بحث في المنتجات</label><input id="adminProductSearch" type="search" placeholder="اسم المنتج أو القسم"></div><p id="adminProductCount" class="muted" aria-live="polite"></p></div><div id="productsWrap"></div></div></section>
 <section id="offers" class="page hidden"><div class="panel"><div class="panel-head"><h3>العروض</h3><button class="btn gold" id="addOffer">+ إضافة عرض</button></div><div id="offersWrap"></div></div></section>
 <section id="textMenu" class="page hidden"><div class="panel"><div class="panel-head"><div><h3>المنيو النصي</h3><p class="muted">الأصناف والأسعار هنا مستقلة عن منتجات المتجر ولا تحتوي على صور.</p></div><button class="btn gold" id="addMenuSection" type="button">+ إضافة قسم</button></div><div id="menuEditor" class="menu-editor"></div><div class="menu-savebar"><button class="btn primary" id="saveMenu" type="button">حفظ ونشر المنيو</button><span class="muted" id="menuStatus"></span></div></div></section>
 <section id="managers" class="page hidden"><div class="panel"><div class="panel-head"><h3>المدراء والصلاحيات</h3><button class="btn gold" id="addManager">+ إضافة مدير</button></div><div id="managersWrap"></div></div></section>
 <section id="catalogInsights" class="page hidden"><div class="panel"><div class="panel-head"><h3>إحصائيات الكتالوج</h3><button type="button" class="btn gold" id="catalogExport">تصدير المنتجات CSV</button></div><p class="muted">بيانات فعلية من قائمة المنتجات والعروض المحمّلة من الخادم. لا تمثل عدد الزوار أو المبيعات أو كمية المخزون.</p><div class="stats"><div class="stat"><b id="catVisible">—</b>منتجات ظاهرة</div><div class="stat"><b id="catHidden">—</b>منتجات مخفية</div><div class="stat"><b id="catVariants">—</b>أحجام مسجلة</div><div class="stat"><b id="catPicks">—</b>مختارات الأكثر مبيعاً</div></div><div id="catBreakdown" class="table-wrap" style="margin-top:20px"></div></div><div class="panel"><h3>بحث ومراجعة توفر المنتجات</h3><div class="grid2"><div class="field"><label for="catSearch">بحث عن منتج</label><input id="catSearch" type="search" placeholder="الاسم بالعربية أو الإنجليزية"></div><div class="field"><label for="catFilter">حالة العرض</label><select id="catFilter"><option value="all">الجميع</option><option value="visible">ظاهرة</option><option value="hidden">مخفية</option><option value="unknown">غير محددة</option></select></div></div><p class="muted">حالة العرض ليست كمية المخزون الفعلية. تغيير توفر المنتج يحتاج دعم الخادم.</p><div id="catRows" class="table-wrap"></div></div><div class="panel"><h3>روابط التسويق</h3><p>شارك روابط صفحات المتجر مع العملاء.</p><div id="marketingLinks" class="actions"></div><p id="marketingStatus" role="status" class="muted"></p></div></section>
+<section id="media" class="page hidden"><div class="panel"><div class="media-intro"><div><h3>إدارة الصور والوسائط</h3><p class="muted">تحكم بصور الموقع والمنتجات من مكان واحد. احفظ مسودة على جهازك وعاينها قبل النشر.</p></div><span class="media-state" id="mediaState" role="status">لا توجد تغييرات غير محفوظة</span></div><div class="media-tabs" id="mediaTabs" role="tablist"><button class="media-tab active" data-media-tab="home" type="button">الرئيسية</button><button class="media-tab" data-media-tab="categories" type="button">الفئات</button><button class="media-tab" data-media-tab="products" type="button">المنتجات</button><button class="media-tab" data-media-tab="offers" type="button">العروض</button><button class="media-tab" data-media-tab="gifts" type="button">الهدايا</button><button class="media-tab" data-media-tab="pages" type="button">الصفحات الأخرى</button><button class="media-tab" data-media-tab="branding" type="button">الشعارات والخلفيات</button><button class="media-tab" data-media-tab="library" type="button">مكتبة الوسائط</button></div><div class="media-toolbar"><input class="media-search" id="mediaSearch" type="search" aria-label="البحث في الصور" placeholder="ابحث باسم الصورة أو مكان استخدامها"><label class="field media-target">ضبط القص حسب الشاشة<select id="mediaEditDevice"><option value="desktop">كمبيوتر</option><option value="mobile">جوال</option></select></label><span class="muted" id="mediaCount"></span></div><div class="media-grid" id="mediaGrid"></div><div class="empty hidden" id="mediaEmpty">لا توجد صور مطابقة.</div><div class="media-preview-panel hidden" id="mediaPreviewPanel"><div class="media-preview-head"><div><b>معاينة المسودة</b><div class="muted">بدّل بين الكمبيوتر والجوال وراجع الصور قبل النشر.</div></div><div class="media-device-switch"><button class="btn ghost active" type="button" data-preview-device="desktop">كمبيوتر</button><button class="btn ghost" type="button" data-preview-device="mobile">جوال</button><button class="btn ghost" id="closeMediaPreview" type="button">إغلاق</button></div></div><div class="media-preview-stage"><iframe class="media-preview-frame desktop" id="mediaPreviewFrame" title="معاينة مسودة صور الموقع" src="about:blank"></iframe></div></div><div class="media-publishbar"><div><b>آخر مسودة</b><div class="muted" id="mediaDraftTime">لم تُحفظ مسودة بعد</div><div class="muted" id="mediaPublishHint">المسودة محفوظة في متصفحك. النشر يحتاج ربط تخزين الوسائط.</div></div><div class="media-publish-actions"><button class="btn ghost" id="restoreMediaDraft" type="button">استعادة النسخة السابقة</button><button class="btn ghost" id="saveMediaDraft" type="button">حفظ كمسودة</button><button class="btn gold" id="previewMediaDraft" type="button">معاينة</button><button class="btn primary" id="publishMediaDraft" type="button" disabled aria-describedby="mediaPublishHint">نشر التغييرات</button></div></div></div></section>
+<section id="pageBackgrounds" class="page hidden"><div class="panel"><h3>خلفيات الصفحات</h3><p class="muted">اختر صفحة وصورة، ثم اضبط درجة ظهور الخلفية. المعاينة لا تغير ما يراه الزوار حتى الحفظ.</p><div class="bg-editor"><div><div class="field"><label for="bgPage">الصفحة</label><select id="bgPage"><option value="index">الرئيسية</option><option value="about">من نحن</option><option value="baklava">البقلاوات</option><option value="bestsellers">الأكثر مبيعاً</option><option value="cart">السلة</option><option value="contact">تواصل معنا</option><option value="custom-order">تخصيص الطلب</option><option value="dry">النواشف</option><option value="gifts">الهدايا</option><option value="icecream">البوظة</option><option value="kunafa">الكنافة</option><option value="menu">المنيو</option><option value="offers">العروض</option><option value="product">تفاصيل المنتج</option><option value="qashtah">القشاطي</option><option value="privacy">سياسة الخصوصية</option><option value="terms">الشروط والأحكام</option></select></div><div class="field"><label for="bgFile">صورة الخلفية</label><input id="bgFile" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPEG أو PNG أو WebP، حتى 10 ميغابايت. تُضغط الصورة قبل الحفظ.</small></div><div class="field"><label for="bgOpacity">درجة ظهور الصورة: <output id="bgValue">35%</output></label><input id="bgOpacity" type="range" min="0" max="100" step="1" value="35"><small class="muted">النصوص والبطاقات لا تتأثر بالشفافية.</small></div><div class="bg-actions"><button id="bgRemove" class="btn ghost" type="button">إزالة الخلفية</button><button id="bgDiscard" class="btn ghost" type="button">إلغاء التغييرات</button><button id="bgSave" class="btn primary" type="button" disabled>الموافقة والحفظ</button></div><p id="bgStatus" role="status" aria-live="polite"></p></div><div><div class="bg-preview-head"><b>معاينة مباشرة قبل الحفظ</b><div class="bg-actions"><button class="btn ghost" id="bgDesktop" type="button">كمبيوتر</button><button class="btn ghost" id="bgMobile" type="button">جوال</button></div></div><div class="bg-frame-wrap" id="bgFrameWrap"><iframe id="bgFrame" title="معاينة خلفية الصفحة" tabindex="-1" loading="lazy"></iframe></div><small class="muted">المعاينة للعرض فقط ولا تؤثر على الزوار.</small></div></div></div></section>
 <section id="settings" class="page hidden"><div class="panel"><h3>إعدادات الموقع</h3><div class="grid2"><div class="field"><label>رقم واتساب</label><input id="setWhats"></div><div class="field"><label>العنوان</label><input id="setAddress"></div></div><h3 style="margin-top:22px">صور الواجهة</h3><p class="muted">يمكنك تغيير صور الواجهة بدون تعديل الكود.</p><div class="grid2"><div class="field"><label>صورة الواجهة الرئيسية</label><input id="homeHero" type="file" accept="image/*"><img id="prevHomeHero" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('home_hero_image')">حذف الصورة</button></div></div><h3 style="margin-top:22px">فيديو الصفحة الرئيسية</h3><p class="muted">ارفع فيديو MP4 أو WebM أو MOV بحد أقصى 50 ميغابايت. بعد الحفظ اضغط «تحديث الموقع».</p><div class="grid2"><div class="field"><label>اختيار الفيديو</label><input id="homeVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"><video id="homeVideoPreview" class="hidden" controls playsinline preload="metadata" style="width:min(100%,520px);max-height:300px;border-radius:14px;background:#111"></video><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" type="button" id="uploadHomeVideo">رفع الفيديو وحفظه</button><button class="btn ghost" type="button" id="clearHomeVideo">حذف الفيديو</button></div><span class="muted" id="homeVideoStatus"></span></div></div><h3 style="margin-top:22px">فيديو صفحة من نحن</h3><p class="muted">ارفع فيديو ليظهر تحت النص التعريفي في صفحة «من نحن» (حتى 50 ميغابايت).</p><div class="field"><label>اختيار فيديو من نحن</label><input id="aboutVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"><video id="aboutVideoPreview" class="hidden" controls playsinline preload="metadata" style="width:min(100%,520px);max-height:300px;border-radius:14px;background:#111"></video><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" type="button" id="uploadAboutVideo">رفع فيديو من نحن</button><button class="btn ghost" type="button" id="clearAboutVideo">حذف فيديو من نحن</button></div><span class="muted" id="aboutVideoStatus"></span></div><h3 style="margin-top:22px">أغلفة الأقسام</h3><p class="muted">غيّر غلاف كل قسم من هنا. الصورة تظهر كغلاف كامل للقسم في الصفحة الرئيسية.</p><div class="grid2"><div class="field"><label>غلاف بقلاوات</label><input id="catBaklava" type="file" accept="image/*"><img id="prevBaklava" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_baklava')">حذف الغلاف</button></div><div class="field"><label>غلاف قشاطي</label><input id="catQashtah" type="file" accept="image/*"><img id="prevQashtah" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_qashtah')">حذف الغلاف</button></div><div class="field"><label>غلاف كنافة</label><input id="catKunafa" type="file" accept="image/*"><img id="prevKunafa" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_kunafa')">حذف الغلاف</button></div><div class="field"><label>غلاف نواشف</label><input id="catDry" type="file" accept="image/*"><img id="prevDry" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_dry')">حذف الغلاف</button></div><div class="field"><label>غلاف بوظة</label><input id="catIcecream" type="file" accept="image/*"><img id="prevIcecream" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_icecream')">حذف الغلاف</button></div><div class="field"><label>غلاف هدايا داما روز</label><input id="catGifts" type="file" accept="image/*"><img id="prevGifts" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_gifts')">حذف الغلاف</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" id="saveSettings">حفظ الإعدادات والأغلفة</button><button class="btn gold" id="refreshSite">تحديث الموقع</button><span class="muted" id="refreshStatus"></span></div></div></section>
 </div></main></div>
 
@@ -161,11 +164,30 @@ window.DAMA_MENU_DEFAULT = [
 <script>
 const $=id=>document.getElementById(id);
 const PERMS={product_add:'إضافة المنتجات',product_edit:'تعديل المنتجات',product_delete:'حذف المنتجات',offer_manage:'إدارة العروض',picks_manage:'إدارة الأكثر مبيعًا',settings_manage:'تعديل إعدادات الموقع'};
-let me=null,products=[],offers=[],managers=[],settings={},menuData=[],needsSetup=false;
+let me=null,products=[],offers=[],managers=[],settings={},menuData=[],needsSetup=false,previewSnapshot=null;
+let mediaPreviewMode=false,isolated=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(url,opt={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',...(opt.headers||{})},...opt});let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.error||'request_failed');e.status=r.status;throw e}return d}
+async function api(url,opt={}){if(isolated&&((opt.method||'GET')!=='GET'||/^\/api\/(admin|auth|setup)\//.test(url)))throw new Error('read_only_preview');const r=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',...(opt.headers||{})},...opt});let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.error||'request_failed');e.status=r.status;throw e}return d}
 function can(p){return me?.role==='owner'||me?.permissions?.includes(p)}
 async function init(){
+  try { isolated=(await api('/api/preview-status')).readOnly===true; } catch {}
+  mediaPreviewMode=isolated&&new URLSearchParams(location.search).get('mediaPreview')==='1';
+  if(isolated&&!mediaPreviewMode){
+    loginBtn.disabled=true;loginUser.disabled=true;loginPass.disabled=true;
+    document.querySelector('.login-caption').textContent='هذه نسخة معاينة. استخدم زر فتح المعاينة لتجربة اللوحة.';
+    openAdminPreview.classList.remove('hidden');return;
+  }
+  if(mediaPreviewMode){
+    const [catalog,promos]=await Promise.allSettled([api('/api/snapshot'),api('/api/offers')]);
+    previewSnapshot=catalog.status==='fulfilled'?catalog.value:{};
+    if(promos.status==='fulfilled')previewSnapshot.offers=promos.value;
+    me={username:'معاينة',role:'preview',permissions:['product_edit','settings_manage','picks_manage']};
+    await showApp();
+    document.querySelector('#adminNotice span').textContent=catalog.status==='fulfilled'?'معاينة بكتالوج المتجر الحالي. الحفظ في المتجر معطّل هنا.':'تعذر جلب الكتالوج الحالي. يمكنك تصفح واجهة المعاينة وتجربة المسودات.';
+    dashSettings.classList.add('hidden');
+    if(new URLSearchParams(location.search).get('page')==='media')navMedia.click();
+    return;
+  }
   const setupFromUrl=new URLSearchParams(location.search).get('setup')||'';
   try{
     const s=await api('/api/setup/status');
@@ -178,28 +200,29 @@ async function init(){
       return;
     }
   }catch{}
-  try{me=await api('/api/auth/me');showApp()}catch{}
+  try{me=await api('/api/auth/me');await showApp()}catch{}
 }
 async function login(){
-  loginError.textContent='';
+  if(isolated)return;
+  loginError.textContent='';loginBtn.disabled=true;
   try{
     if(needsSetup){
       me=await api('/api/setup/owner',{method:'POST',body:JSON.stringify({username:loginUser.value.trim(),password:loginPass.value,setup_token:setupToken.value.trim()})});
       history.replaceState({},'',location.pathname);
       needsSetup=false;
-      showApp();
+      await showApp();
       return;
     }
     me=await api('/api/auth/login',{method:'POST',body:JSON.stringify({username:loginUser.value.trim(),password:loginPass.value})});
-    showApp();
+    await showApp();
   }catch(e){
-    loginError.textContent=needsSetup?(e.message==='invalid_setup_token'?'رمز التهيئة غير صحيح':'أدخل اسم مستخدم وكلمة مرور من 8 أحرف على الأقل'):'بيانات الدخول غير صحيحة';
-  }
+    loginError.textContent=needsSetup?(e.message==='invalid_setup_token'?'رمز التهيئة غير صحيح':'أدخل اسم مستخدم وكلمة مرور من 8 أحرف على الأقل'):(e.status===401?'بيانات الدخول غير صحيحة':'تعذر فتح لوحة الإدارة. حاول مرة أخرى.');
+  }finally{loginBtn.disabled=false}
 }
-async function showApp(){loginView.classList.add('hidden');appView.classList.remove('hidden');currentUser.textContent=me.username;rolePill.textContent=me.role==='owner'?'مدير رئيسي':'مدير';navManagers.style.display=me.role==='owner'?'':'none';addManager.style.display=me.role==='owner'?'':'none';addProduct.style.display=can('product_add')?'':'none';addOffer.style.display=can('offer_manage')?'':'none';addMenuSection.style.display=can('settings_manage')?'':'none';saveMenu.style.display=can('settings_manage')?'':'none';saveSettings.style.display=can('settings_manage')?'':'none';refreshSite.style.display=can('settings_manage')?'':'none';uploadHomeVideo.style.display=can('settings_manage')?'':'none';uploadAboutVideo.style.display=can('settings_manage')?'':'none';clearAboutVideo.style.display=can('settings_manage')?'':'none';clearHomeVideo.style.display=can('settings_manage')?'':'none';dashSettings.style.display=can('settings_manage')?'':'none';dashPicks.style.display=can('product_edit')&&can('picks_manage')?'':'none';await refresh()}
+async function showApp(){loginView.classList.add('hidden');appView.classList.remove('hidden');currentUser.textContent=me.username;rolePill.textContent=mediaPreviewMode?'معاينة':me.role==='owner'?'مدير رئيسي':'مدير';navManagers.style.display=me.role==='owner'?'':'none';logoutBtn.style.display=mediaPreviewMode?'none':'';addManager.style.display=me.role==='owner'?'':'none';addProduct.style.display=can('product_add')?'':'none';addOffer.style.display=can('offer_manage')?'':'none';addMenuSection.style.display=can('settings_manage')?'':'none';saveMenu.style.display=can('settings_manage')?'':'none';saveSettings.style.display=can('settings_manage')?'':'none';navMedia.style.display=can('settings_manage')||can('product_edit')?'':'none';dashMedia.style.display=navMedia.style.display;navPageBackgrounds.style.display=can('settings_manage')?'':'none';refreshSite.style.display=can('settings_manage')?'':'none';uploadHomeVideo.style.display=can('settings_manage')?'':'none';uploadAboutVideo.style.display=can('settings_manage')?'':'none';clearAboutVideo.style.display=can('settings_manage')?'':'none';clearHomeVideo.style.display=can('settings_manage')?'':'none';dashSettings.style.display=can('settings_manage')?'':'none';dashPicks.style.display=can('product_edit')&&can('picks_manage')?'':'none';await refresh();if(mediaPreviewMode){for(const id of ['saveSettings','refreshSite','uploadHomeVideo','uploadAboutVideo','clearHomeVideo','clearAboutVideo','saveMenu','saveProduct','saveOffer','addMenuSection','catalogExport']){ const button=$(id); if(button)button.disabled=true }}}
 function setCatPreview(id,value){const el=$(id);if(value){el.src=value;el.classList.remove('hidden')}else{el.removeAttribute('src');el.classList.add('hidden')}}function refreshCatPreviews(){setCatPreview('prevHomeHero',settings.home_hero_image);setCatPreview('prevBaklava',settings.category_image_baklava);setCatPreview('prevQashtah',settings.category_image_qashtah);setCatPreview('prevKunafa',settings.category_image_kunafa);setCatPreview('prevDry',settings.category_image_dry);setCatPreview('prevIcecream',settings.category_image_icecream);setCatPreview('prevGifts',settings.category_image_gifts)}function refreshAboutVideoPreview(){const el=$('aboutVideoPreview');const url=String(settings.about_video_url||'');if(url){el.src=url;el.classList.remove('hidden');el.load()}else{el.pause();el.removeAttribute('src');el.load();el.classList.add('hidden')}}
 function refreshHomeVideoPreview(){const el=$('homeVideoPreview');const url=String(settings.home_video_url||'');if(url){el.src=url;el.classList.remove('hidden');el.load()}else{el.pause();el.removeAttribute('src');el.load();el.classList.add('hidden')}}
-async function refresh(){const jobs=[api('/api/admin/products'),api('/api/admin/offers'),api('/api/settings')];if(me.role==='owner')jobs.push(api('/api/admin/managers'));const r=await Promise.all(jobs);products=r[0];offers=r[1];settings=r[2];managers=me.role==='owner'?r[3]:[];menuData=parseMenuSetting(settings.menu_data);sProducts.textContent=products.length;sPicks.textContent=products.filter(x=>x.pick).length;sOffers.textContent=offers.length;sManagers.textContent=me.role==='owner'?managers.length:'—';setWhats.value=settings.whatsapp||'';setAddress.value=settings.address||'';refreshCatPreviews();refreshHomeVideoPreview();refreshAboutVideoPreview();renderProducts();renderOffers();renderManagers();renderMenuEditor();window.renderCatalogInsights?.()}
+async function refresh(){if(mediaPreviewMode){products=Array.isArray(previewSnapshot?.products)?previewSnapshot.products:[];offers=Array.isArray(previewSnapshot?.offers)?previewSnapshot.offers:[];settings=previewSnapshot?.settings&&typeof previewSnapshot.settings==='object'?previewSnapshot.settings:{};managers=[]}else{const jobs=[api('/api/admin/products'),api('/api/admin/offers'),api('/api/settings')];if(me.role==='owner')jobs.push(api('/api/admin/managers'));const r=await Promise.all(jobs);products=r[0];offers=r[1];settings=r[2];managers=me.role==='owner'?r[3]:[]}menuData=parseMenuSetting(settings.menu_data);sProducts.textContent=products.length;sPicks.textContent=products.filter(x=>x.pick).length;sOffers.textContent=offers.length;sManagers.textContent=mediaPreviewMode?'—':(me.role==='owner'?managers.length:'—');setWhats.value=settings.whatsapp||'';setAddress.value=settings.address||'';refreshCatPreviews();refreshHomeVideoPreview();refreshAboutVideoPreview();renderProducts();renderOffers();renderManagers();renderMenuEditor();window.renderCatalogInsights?.();dispatchEvent(new CustomEvent('dama-admin-data',{detail:{products,settings}}))}
 function cloneDefaultMenu(){return JSON.parse(JSON.stringify(Array.isArray(window.DAMA_MENU_DEFAULT)?window.DAMA_MENU_DEFAULT:[]))}
 function menuUid(prefix){return prefix+'-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2))}
 function shapeMenu(data){return (Array.isArray(data)?data:[]).map(section=>({id:String(section.id||menuUid('section')),ar:String(section.ar||''),en:String(section.en||''),items:(Array.isArray(section.items)?section.items:[]).map(item=>({id:String(item.id||menuUid('item')),ar:String(item.ar||''),en:String(item.en||''),price:String(item.price??''),unit_ar:String(item.unit_ar||''),unit_en:String(item.unit_en||'')}))}))}
@@ -235,12 +258,61 @@ saveMenu.onclick=async()=>{
   finally{button.disabled=false;button.textContent=old}
 }
 
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(b.dataset.page).classList.remove('hidden');document.querySelectorAll('[data-page]').forEach(x=>x.classList.remove('active'));b.classList.add('active');pageTitle.textContent=b.textContent.trim();side.classList.remove('open')});
+function toggleSidebar(open){
+  side.classList.toggle('open',open);adminBackdrop.classList.toggle('hidden',!open);
+  menuBtn.setAttribute('aria-expanded',String(open));
+  if(open)side.querySelector('.navbtn.active')?.focus();
+}
+document.querySelectorAll('.navbtn[data-page]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
+  $(b.dataset.page).classList.remove('hidden');
+  document.querySelectorAll('.navbtn[data-page]').forEach(x=>{x.classList.remove('active');x.removeAttribute('aria-current')});
+  b.classList.add('active');b.setAttribute('aria-current','page');
+  pageTitle.textContent=b.textContent.trim();toggleSidebar(false);
+  scrollTo(0,0);pageTitle.focus({preventScroll:true});
+});
+document.querySelectorAll('[data-admin-shortcut]').forEach(button=>button.addEventListener('click',()=>document.querySelector('.navbtn[data-page="'+button.dataset.adminShortcut+'"]')?.click()));
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.add('hidden'));
-loginBtn.onclick=login;logoutBtn.onclick=async()=>{try{await api('/api/auth/logout',{method:'POST'})}catch{}location.reload()};menuBtn.onclick=()=>side.classList.toggle('open');
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  if(side.classList.contains('open')){toggleSidebar(false);menuBtn.focus();return}
+  document.querySelectorAll('.modal:not(.hidden)').forEach(modal=>modal.classList.add('hidden'));
+});
+adminBackdrop.onclick=()=>{toggleSidebar(false);menuBtn.focus()};
+menuBtn.onclick=()=>toggleSidebar(!side.classList.contains('open'));
+loginForm.onsubmit=event=>{event.preventDefault();login()};
+logoutBtn.onclick=async()=>{try{await api('/api/auth/logout',{method:'POST'})}catch{}location.reload()};
+adminProductSearch.addEventListener('input',renderProducts);
 dashSettings.onclick=()=>document.querySelector('.navbtn[data-page="settings"]')?.click();
 dashPicks.onclick=()=>document.querySelector('.navbtn[data-page="products"]')?.click();
-function renderProducts(){productsWrap.innerHTML=products.length?'<div class="table-wrap"><table class="table"><thead><tr><th>صورة</th><th>المنتج</th><th>القسم</th><th>الأحجام</th><th>الأكثر مبيعًا</th><th>الإجراءات</th></tr></thead><tbody>'+products.map(p=>'<tr><td>'+(p.image?'<img class="thumb" src="'+p.image+'">':'—')+'</td><td><b>'+esc(p.ar)+'</b><div class="muted">'+esc(p.en||'')+'</div></td><td>'+esc(p.category)+'</td><td>'+(p.variants||[]).map(v=>esc(v.size)+' — '+Number(v.price).toFixed(3)+' ر.ع').join('<br>')+'</td><td>'+(p.pick?'مضاف':'غير مضاف')+'</td><td><div class="actions">'+(can('picks_manage')?'<button class="'+(p.pick?'danger':'gold')+'" onclick="togglePick(\''+p.id+'\')">'+(p.pick?'إزالة من الأكثر مبيعًا':'إضافة إلى الأكثر مبيعًا')+'</button>':'')+(can('product_edit')?'<button onclick="openProduct(\''+p.id+'\')">تعديل</button>':'')+(can('product_delete')?'<button onclick="deleteProduct(\''+p.id+'\')">حذف</button>':'')+'</div></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد منتجات بعد.</div>'}
+function renderProducts(){
+  const query=adminProductSearch.value.trim().toLowerCase();
+  const shown=products.filter(p=>!query||[p.ar,p.en,p.category].some(value=>String(value||'').toLowerCase().includes(query)));
+  adminProductCount.textContent=shown.length+' من '+products.length+' منتج';
+  if(!shown.length){productsWrap.innerHTML='<div class="empty">'+(query?'لا توجد نتائج مطابقة.':'لا توجد منتجات بعد.')+'</div>';return}
+  const root=document.createElement('div');root.className='table-wrap admin-product-table';
+  const table=document.createElement('table');table.className='table';
+  table.innerHTML='<thead><tr><th>الصورة</th><th>المنتج</th><th>القسم</th><th>الأحجام والأسعار</th><th>الأكثر مبيعًا</th><th>الإجراءات</th></tr></thead>';
+  const body=document.createElement('tbody');
+  function td(row,label){const cell=document.createElement('td');cell.dataset.label=label;row.append(cell);return cell}
+  function action(name,classes,fn){const button=document.createElement('button');button.type='button';button.className=classes;button.textContent=name;button.onclick=fn;return button}
+  for(const p of shown){
+    const row=document.createElement('tr');
+    const picture=td(row,'الصورة');
+    if(p.image){const img=document.createElement('img');img.className='thumb';img.alt='';img.loading='lazy';img.src=p.image;img.addEventListener('error',()=>{img.remove();picture.textContent='—'});picture.append(img)}else picture.textContent='—';
+    const product=td(row,'المنتج');const title=document.createElement('b');title.textContent=p.ar;product.append(title);
+    if(p.en&&p.en!=='*'){const en=document.createElement('div');en.className='muted';en.textContent=p.en;product.append(en)}
+    td(row,'القسم').textContent=p.category;
+    const sizes=td(row,'الأحجام والأسعار');for(const option of p.variants||[]){const line=document.createElement('div');line.textContent=option.size+' — '+Number(option.price).toFixed(3)+' ر.ع';sizes.append(line)}
+    const status=document.createElement('span');status.className=p.pick?'admin-status active':'admin-status';status.textContent=p.pick?'مضاف':'غير مضاف';td(row,'الأكثر مبيعًا').append(status);
+    const actions=document.createElement('div');actions.className='actions';
+    if(!mediaPreviewMode&&can('picks_manage'))actions.append(action(p.pick?'إزالة من الأكثر مبيعًا':'إضافة إلى الأكثر مبيعًا',p.pick?'ghost':'gold',()=>togglePick(p.id)));
+    if(can('product_edit'))actions.append(action(mediaPreviewMode?'معاينة البطاقة':'تعديل','ghost',()=>openProduct(p.id)));
+    if(!mediaPreviewMode&&can('product_delete'))actions.append(action('حذف','danger',()=>deleteProduct(p.id)));
+    td(row,'الإجراءات').append(actions);body.append(row);
+  }
+  table.append(body);root.append(table);productsWrap.replaceChildren(root);
+}
 function addV(v={}){const d=document.createElement('div');d.className='variant';d.innerHTML='<input class="vsize" placeholder="مثال: 0.5 كغ" value="'+esc(v.size||'')+'"><input class="vprice" type="number" min="0" step="0.001" placeholder="السعر ر.ع" value="'+(v.price??'')+'"><button class="btn danger" type="button">حذف</button>';d.querySelector('button').onclick=()=>d.remove();variants.appendChild(d)}
 function openProduct(id=''){if(id&&!can('product_edit')||!id&&!can('product_add'))return;const p=products.find(x=>x.id===id);productId.value=id;pAr.value=p?.ar||'';pEn.value=p?.en||'';pCat.value=p?.category||'بقلاوات';pPick.checked=!!p?.pick;pPick.disabled=!can('picks_manage');pImage.value='';variants.innerHTML='';(p?.variants?.length?p.variants:[{}]).forEach(addV);productModal.classList.remove('hidden')}
 addProduct.onclick=()=>openProduct();addVariant.onclick=()=>addV();
@@ -263,7 +335,10 @@ clearAboutVideo.onclick=async()=>{if(!settings.about_video_url)return alert('ل�
 uploadHomeVideo.onclick=async()=>{const file=homeVideoFile.files[0];if(!file)return alert('اختر ملف فيديو أولاً');const types={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};if(!types[file.type])return alert('الصيغ المدعومة MP4 وWebM وMOV');if(file.size>50*1024*1024)return alert('حجم الفيديو يجب ألا يتجاوز 50 ميغابايت');const btn=uploadHomeVideo,oldText=btn.textContent;const oldUrl=settings.home_video_url||'';try{btn.disabled=true;btn.textContent='جاري تجهيز الرفع...';homeVideoStatus.textContent='';const ticket=await api('/api/admin/home-video-upload',{method:'POST',body:JSON.stringify({mimeType:file.type})});btn.textContent='جاري رفع الفيديو...';const uploaded=await fetch(ticket.signedUrl,{method:'PUT',headers:{'Content-Type':file.type},body:file});if(!uploaded.ok)throw new Error('تعذر رفع الملف إلى التخزين');await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({home_video_url:ticket.publicUrl})});const match=oldUrl.match(/\/storage\/v1\/object\/public\/dama-rose-media\/(homepage\/[a-f0-9-]+\.(?:mp4|webm|mov))(?:[?#].*)?$/i);if(match&&match[1]!==ticket.path)try{await api('/api/admin/home-video-delete',{method:'POST',body:JSON.stringify({path:match[1]})})}catch(e){console.warn('Previous video cleanup failed',e)}homeVideoFile.value='';await refresh();homeVideoStatus.textContent='تم رفع الفيديو وحفظه؛ اضغط «تحديث الموقع» ليظهر للزوار.';alert('تم حفظ الفيديو. اضغط «تحديث الموقع» لنشره على الصفحة الرئيسية.')}catch(e){console.error(e);alert('تعذر رفع الفيديو: '+(e.message||'خطأ غير معروف'))}finally{btn.disabled=false;btn.textContent=oldText}};
 clearHomeVideo.onclick=async()=>{if(!settings.home_video_url)return alert('لا يوجد فيديو محفوظ');if(!confirm('حذف فيديو الصفحة الرئيسية؟'))return;const oldUrl=settings.home_video_url;try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({home_video_url:''})});const match=oldUrl.match(/\/storage\/v1\/object\/public\/dama-rose-media\/(homepage\/[a-f0-9-]+\.(?:mp4|webm|mov))(?:[?#].*)?$/i);if(match)try{await api('/api/admin/home-video-delete',{method:'POST',body:JSON.stringify({path:match[1]})})}catch(e){console.warn('Video cleanup failed',e)}await refresh();alert('تم حذف الفيديو من إعدادات الموقع. اضغط «تحديث الموقع» لنشر التغيير.')}catch(e){alert('تعذر حذف الفيديو: '+(e.message||'خطأ'))}};
 window.togglePick=async id=>{if(!can('picks_manage'))return;const p=products.find(x=>x.id===id);if(!p)return;try{await api('/api/admin/products/'+encodeURIComponent(id)+'/pick',{method:'PUT',body:JSON.stringify({pick:!p.pick})});await refresh();alert(p.pick?'تمت إزالة المنتج من الأكثر مبيعًا':'تمت إضافة المنتج إلى الأكثر مبيعًا')}catch(e){alert('تعذر تحديث الأكثر مبيعًا: '+(e.message||'خطأ'))}};
+window.DamaAdmin={api,fileData,can,refresh,getProducts:()=>products,getOffers:()=>offers,getSettings:()=>settings,getUser:()=>me,isMediaPreview:()=>mediaPreviewMode};
 init();
 </script>
-<script src="/admin/catalog-insights.js?v=1"></script>
+<script src="/admin/catalog-insights.js?v=20261212"></script>
+<script src="/admin/media-manager.js?v=20261212"></script>
+<script src="/admin/page-backgrounds.js?v=20261212"></script>
 </body></html>

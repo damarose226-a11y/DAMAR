@@ -13,9 +13,14 @@ if (!SUPABASE_KEY) {
 }
 
 const app = express();
+const PRODUCTION_ORIGIN = 'https://damar-ebon.vercel.app';
+const readOnlyPreview = process.env.VERCEL_ENV === 'preview' || process.env.DAMA_READ_ONLY_PREVIEW === '1';
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '8mb' }));
+
+app.get(['/box-builder','/box-builder.html'], (_req, res) => res.redirect(308, '/index.html#products'));
+if (readOnlyPreview) app.use((_req, res, next) => { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); next(); });
 
 function functionUrl(req) {
   return SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/dama-api' + req.originalUrl;
@@ -33,8 +38,33 @@ function getCookie(req, name) {
 }
 
 app.use('/api', async (req, res) => {
+  if (req.method === 'GET' && req.path === '/preview-status') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ readOnly:readOnlyPreview });
+  }
+  if (readOnlyPreview) {
+    const publicRead = /^\/(?:snapshot|settings|offers|products)$/.test(req.path) ||
+      /^\/(?:products|product-image|category-image)\/[a-zA-Z0-9_-]+$/.test(req.path) ||
+      /^\/page-background\/[a-z-]+(?:\/image)?$/.test(req.path);
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    if (req.method !== 'GET' || !publicRead) return res.status(403).json({ error:'read_only_preview' });
+    try {
+      const url = new URL(req.originalUrl, PRODUCTION_ORIGIN);
+      if (url.origin !== PRODUCTION_ORIGIN) return res.status(400).json({ error:'invalid_path' });
+      const upstream = await fetch(url, { headers:{ accept:'*/*' }, redirect:'error', signal:AbortSignal.timeout(12000) });
+      const body = Buffer.from(await upstream.arrayBuffer());
+      const contentType = upstream.headers.get('content-type');
+      if (contentType) res.setHeader('content-type', contentType);
+      res.setHeader('X-Content-Type-Options','nosniff');
+      return res.status(upstream.status).send(body);
+    } catch (error) {
+      console.error('Preview data proxy error', error.message);
+      return res.status(502).json({ error:'preview_data_unavailable' });
+    }
+  }
   const noStore = req.path.startsWith('/admin/') || req.path.startsWith('/auth/') ||
-    req.path.startsWith('/setup/') || req.path === '/settings' || req.path === '/snapshot';
+    req.path.startsWith('/setup/') || req.path === '/settings' || req.path === '/snapshot' ||
+    req.path.startsWith('/page-background/');
   if (noStore) {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('Vary', 'Cookie');

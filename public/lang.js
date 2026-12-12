@@ -1,7 +1,11 @@
 (()=> {
 const D={
+"تسوق الآن":"Shop now","تسوق حسب الفئة":"Shop by category","تسوق الهدايا":"Shop gifts","عرض العروض":"View offers","اعرف المزيد":"Learn more","معلومات مهمة":"Information","اطلب عبر واتساب":"Order on WhatsApp","سياسة الخصوصية":"Privacy policy","الشروط والأحكام":"Terms and conditions","مسقط، شارع 18 نوفمبر":"Muscat, 18 November Street","شاهدوا أجواءنا":"Discover Dama Rose","لقطات من منتجاتنا وتجربتنا اليومية.":"A look at our sweets and daily work.","الأسعار لا تشمل ضريبة القيمة المضافة":"Prices exclude VAT","بيانات العميل":"Customer details","الاسم":"Name","رقم الهاتف":"Phone number","إغلاق":"Close",
+"سلطنة عمان، مسقط، شارع 18 نوفمبر، مقابل ستاربكس":"Oman, Muscat, 18 November Street, opposite Starbucks","جاري تحميل المنتجات…":"Loading products…","جاري تحميل المنتج…":"Loading product…","جاري تحميل العروض…":"Loading offers…",
+"في داما روز نحافظ على روح الحلويات الشامية الأصيلة ونقدمها بأسلوب عصري راقٍ. نهتم بالتفاصيل من اختيار المكونات وحتى التغليف، لتصل كل قطعة كما يجب أن تكون.":"At Dama Rose, we present traditional Levantine sweets with a modern touch. We take care with every detail, from selecting ingredients to preparing the packaging.",
+
 "طريقة الاستلام":"Order method","استلام من المحل":"Pickup","طلب توصيل (بالتأكيد من المحل)":"Delivery request (shop confirmation)","موعد الاستلام أو التوصيل (اختياري)":"Pickup or delivery time (optional)","عنوان التوصيل":"Delivery address","ملاحظات الطلب":"Order notes","الطلب والتوصيل وموعد التجهيز والسعر النهائي تخضع لتأكيد المحل عبر واتساب.":"Order, delivery, preparation time and final price require shop confirmation via WhatsApp.","إجمالي المنتجات":"Product subtotal",
-"صمّم بوكسك":"Build your box","منتجات مشابهة":"Similar products","مشاركة المنتج":"Share product","انتقل للسلة":"Go to cart","نتائج البحث":"Search results","مسح":"Clear",
+"منتجات مشابهة":"Similar products","مشاركة المنتج":"Share product","انتقل للسلة":"Go to cart","نتائج البحث":"Search results","مسح":"Clear",
 "القائمة":"Navigation","أقسام المنتجات":"Product categories","عرض المنتج":"View product",
 "الرئيسية":"Home","المنتجات":"Products","المنيو":"Menu","المنيو والأسعار":"Menu & prices","العروض":"Offers","من نحن":"About us","تواصل معنا":"Contact us","تخصيص طلب":"Custom order",
 "خصّص طلبك":"Customize your order","اكتب تفاصيل طلبك والكمية وموعد الاستلام، ثم أرسلها إلينا عبر واتساب للتأكيد.":"Enter your order details, quantity, and pickup time, then send them to us on WhatsApp for confirmation.","تفاصيل الطلب":"Order details","الكمية أو العدد":"Quantity or count","ملاحظات":"Notes","وقت الاستلام":"Pickup time","اختر اليوم والوقت المناسب للاستلام.":"Choose your preferred pickup date and time.","بعد الضغط ستنتقل إلى واتساب لمراجعة الرسالة وإرسالها.":"You will continue to WhatsApp to review and send the message.",
@@ -45,7 +49,7 @@ function applyNode(n){
  if(lang()==='ar'){n.nodeValue=n.__drAr;return}
  const v=transText(n.__drAr); if(v!==null)n.nodeValue=v;
 }
-function walk(root=document.body){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())applyNode(n)}
+function walk(root=document.body){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement?.closest("script,style,noscript")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode())applyNode(n)}
 function apply(){
  document.documentElement.lang=lang();document.documentElement.dir=lang()==='en'?'ltr':'rtl';
  walk();
