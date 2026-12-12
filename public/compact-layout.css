@@ -135,6 +135,7 @@ main:has(.cartbox) .summary { padding:16px; }
 main:has(.cartbox) .whatsapp,#customOrderForm .send { min-height:47px; border-radius:10px; }
 main:has(.cartbox) .customer-error { margin:0; }
 .dr-checkout-terms { margin:5px 0 0; text-align:center; }
+html[lang="ar"] .en-only,html[lang="en"] .ar-only { display:none !important; }
 .dr-checkout-terms a {
   display:inline-flex;
   align-items:center;
