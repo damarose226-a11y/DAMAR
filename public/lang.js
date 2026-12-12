@@ -1,5 +1,12 @@
 (()=> {
 const D={
+"منتجات بقلاوات":"Baklava products","منتجات قشاطي":"Cream sweets","منتجات كنافة":"Kunafa products","منتجات نواشف":"Dry sweets","منتجات بوظة":"Ice cream",
+"اختر المنتج لعرض التفاصيل والأحجام والأسعار":"Choose a product to view details, sizes and prices",
+"تشكيلة من البقلاوات الشامية الفاخرة بنكهات وحشوات متنوعة.":"A selection of Levantine baklava in a variety of flavours and fillings.",
+"تشكيلة هدايا راقية من داما روز للمناسبات والضيافة.":"Dama Rose gifts for special occasions and hospitality.",
+"نحن قريبون منك":"Find us in Muscat","يسعدنا استقبال طلباتكم واستفساراتكم عبر واتساب أو زيارتنا في مسقط.":"Contact us on WhatsApp for orders and questions, or visit us in Muscat.",
+"تواصل عبر واتساب":"Contact on WhatsApp","فتح في Google Maps":"Open in Google Maps","الأسعار بالريال العُماني ولا تشمل ضريبة القيمة المضافة":"Prices are in Omani rial and exclude VAT",
+
 "داما روز • مسقط":"Dama Rose • Muscat","حلويات شامية أصيلة":"Authentic Levantine sweets","وصفاتنا التقليدية وتقديم يليق بكل مناسبة.":"Traditional recipes, presented for every occasion.","تسوّق الآن":"Shop now",
 
 "تسوق الآن":"Shop now","تسوق حسب الفئة":"Shop by category","تسوق الهدايا":"Shop gifts","عرض العروض":"View offers","اعرف المزيد":"Learn more","معلومات مهمة":"Information","اطلب عبر واتساب":"Order on WhatsApp","سياسة الخصوصية":"Privacy policy","الشروط والأحكام":"Terms and conditions","مسقط، شارع 18 نوفمبر":"Muscat, 18 November Street","شاهدوا أجواءنا":"Discover Dama Rose","لقطات من منتجاتنا وتجربتنا اليومية.":"A look at our sweets and daily work.","الأسعار لا تشمل ضريبة القيمة المضافة":"Prices exclude VAT","بيانات العميل":"Customer details","الاسم":"Name","رقم الهاتف":"Phone number","إغلاق":"Close",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>معاينة داما روز | نموذج الرئيسية</title>
+<title>معاينة تحديث داما روز</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#072A22;--primary:#0C3730;--surface:#205044;--gold:#C9A45D;--bright:#DFC07A;--text:#FFF6E8;--muted:#D7CCB8;--line:rgb(201 164 93 / .33)}
@@ -13,19 +13,23 @@
 </style>
 </head>
 <body>
-<header class="mast"><div class="wrap"><img src="/logo.png" alt="داما روز"><div><h1>داما روز · نموذج الرئيسية</h1><p>واجهة أقصر وصور أكبر</p></div><span class="note">نسخة معاينة مستقلة</span></div></header>
+<header class="mast"><div class="wrap"><img src="/logo.png" alt="داما روز"><div><h1>معاينة تحديث داما روز</h1><p>المتجر ولوحة الإدارة على الجوال والكمبيوتر</p></div><span class="note">نسخة معاينة مستقلة</span></div></header>
 <main class="wrap">
   <div class="tabs" aria-label="خيارات المعاينة">
     <button type="button" data-view="desktop" aria-pressed="true">المتجر · كمبيوتر</button>
     <button type="button" data-view="mobile" aria-pressed="false">المتجر · جوال</button>
+    <button type="button" data-view="admin" aria-pressed="false">الإدارة · كمبيوتر</button>
+    <button type="button" data-view="admin-mobile" aria-pressed="false">الإدارة · جوال</button>
   </div>
   <div class="view-caption"><div><h2 id="viewTitle">المتجر على الكمبيوتر</h2><p id="viewMessage">تصفّح المنتجات وصفحات الموقع.</p></div><a id="viewLink" class="view-link" href="/" target="_blank" rel="noopener">فتح في صفحة مستقلة</a></div>
   <div class="stage"><iframe id="designFrame" title="معاينة داما روز" src="/"></iframe></div>
 </main>
 <script>
 const views = {
-  desktop:{url:'/', title:'الرئيسية على الكمبيوتر', caption:'السكرول يفتح باقي أقسام المتجر.'},
-  mobile:{url:'/', title:'الرئيسية على الجوال', caption:'معاينة بعرض 390 بكسل.', phone:true}
+  desktop:{url:'/', title:'المتجر على الكمبيوتر', caption:'تصفّح الرئيسية وبقية صفحات المتجر.'},
+  mobile:{url:'/', title:'المتجر على الجوال', caption:'معاينة بعرض 390 بكسل.', phone:true},
+  admin:{url:'/admin/?mediaPreview=1', title:'لوحة الإدارة على الكمبيوتر', caption:'جرّب البحث وفلاتر الكتالوج. الحفظ في المتجر معطّل في المعاينة.'},
+  'admin-mobile':{url:'/admin/?mediaPreview=1', title:'لوحة الإدارة على الجوال', caption:'افتح القائمة لمراجعة أقسام الإدارة.', phone:true}
 };
 function showView(key) {
   const view=views[key];

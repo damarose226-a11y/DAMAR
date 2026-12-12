@@ -170,3 +170,98 @@ h1,h2,h3 { line-height:1.3; }
 .media-target { margin:0; font-size:12px; }
 .media-target select { margin-block-start:3px; }
 .media-thumb img { object-fit:cover; }
+
+/* Compact administration: subdued chrome, readable surfaces and direct access to the catalog. */
+.compact-admin {
+  --admin-bg:#0D3028;
+  --admin-primary:#123C32;
+  --admin-surface:#1D483C;
+  --admin-surface-soft:#244F43;
+  --admin-line:rgb(201 164 93 / .24);
+  --admin-shadow:0 7px 21px rgb(0 0 0 / .11);
+}
+.compact-admin .app { grid-template-columns:222px minmax(0,1fr); }
+.compact-admin .side {
+  background:var(--admin-primary) !important;
+  box-shadow:none;
+  padding:12px 11px;
+}
+.compact-admin .admin-brand {
+  min-height:66px;
+  padding-block:4px 9px;
+}
+.compact-admin .side .admin-brand img { width:54px; height:54px !important; }
+.compact-admin .admin-brand strong { font-size:16px; }
+.compact-admin .admin-nav-label { margin-block:15px 4px; font-size:11px; }
+.compact-admin .navbtn { min-height:39px; padding-block:6px; }
+.compact-admin .navbtn.active { box-shadow:inset -2px 0 var(--admin-gold); }
+.compact-admin .main { background:var(--admin-bg); min-height:100vh; }
+.compact-admin .top {
+  min-height:60px;
+  background:var(--admin-primary) !important;
+}
+.compact-admin .content { padding-block-start:16px; }
+.compact-admin .panel,.compact-admin .stat,.compact-admin .modal-card {
+  background:var(--admin-surface) !important;
+  border-radius:12px;
+}
+.compact-admin .panel h3,.compact-admin .panel-head h3 { color:var(--admin-text); }
+.compact-admin .login { background:var(--admin-bg) !important; }
+.compact-admin .login-card { background:var(--admin-surface) !important; border-radius:15px; }
+.compact-admin .notice { margin-bottom:12px; min-height:38px; border-radius:9px; }
+.compact-admin .admin-welcome {
+  background:var(--admin-surface);
+  border-radius:12px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,auto);
+  gap:10px 14px;
+  padding:clamp(12px,2vw,22px);
+}
+.compact-admin .admin-welcome h1 { font-size:clamp(1.45rem,2.7vw,2rem); }
+.compact-admin .admin-welcome .muted { margin-top:4px; }
+.compact-admin .admin-welcome-actions { justify-content:end; align-items:start; }
+.admin-dashboard-search { min-width:0; display:grid; gap:4px; grid-column:1/-1; width:min(100%,560px); }
+.admin-dashboard-search label { font-size:.87rem; color:var(--admin-text); }
+.admin-dashboard-search>div { display:flex; align-items:stretch; gap:8px; min-width:0; }
+.admin-dashboard-search input {
+  min-width:0;
+  flex:1;
+  min-height:42px;
+  padding:8px 10px;
+  border:1px solid var(--admin-line);
+  border-radius:9px;
+  background:var(--admin-primary);
+  color:var(--admin-text);
+}
+.admin-dashboard-search input:focus-visible {
+  outline:2px solid var(--admin-gold-light);
+  outline-offset:2px;
+}
+.compact-admin .admin-dashboard-stats .stat { min-height:89px; padding:12px; }
+.compact-admin .admin-dashboard-stats .stat b { font-size:26px; }
+.compact-admin .admin-catalog-search {
+  display:grid;
+  grid-template-columns:minmax(180px,1fr) minmax(125px,.5fr) auto;
+  align-items:end;
+  gap:9px;
+}
+.compact-admin .admin-catalog-search .field { width:100%; }
+.compact-admin .admin-catalog-search [id=adminProductCount] { white-space:nowrap; }
+.compact-admin .table thead { background:var(--admin-primary); }
+.compact-admin .table th { color:var(--admin-text) !important; }
+.compact-admin .table tbody tr:nth-child(even) { background:rgb(12 55 48 / .32); }
+.compact-admin .field input,.compact-admin .field select,.compact-admin .field textarea,.compact-admin .variant input {
+  background:var(--admin-primary) !important;
+}
+@media(max-width:850px) {
+  .compact-admin .app { grid-template-columns:minmax(0,1fr); }
+  .compact-admin .admin-welcome { grid-template-columns:minmax(0,1fr); }
+  .compact-admin .admin-welcome-actions { justify-content:start; }
+}
+@media(max-width:545px) {
+  .compact-admin .admin-catalog-search { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .compact-admin .admin-catalog-search .field:first-child { grid-column:1/-1; }
+  .admin-dashboard-search input { font-size:16px; }
+  .compact-admin .admin-welcome-actions .btn { font-size:.79rem; }
+  .compact-admin .admin-dashboard-stats .stat { min-height:75px; }
+}

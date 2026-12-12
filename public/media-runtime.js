@@ -105,7 +105,10 @@
     if (settings?.address) document.querySelectorAll('[data-dr-address]').forEach(node => { node.textContent = settings.address; });
     let phone = String(settings?.whatsapp || '').replace(/\D/g,'');
     if (phone.length === 8) phone = '968' + phone;
-    if (/^\d{8,15}$/.test(phone)) document.querySelectorAll('[data-dr-whatsapp]').forEach(node => { node.href = 'https://wa.me/' + phone; });
+    if (/^\d{8,15}$/.test(phone)) {
+      document.querySelectorAll('[data-dr-whatsapp]').forEach(node => { node.href = 'https://wa.me/' + phone; });
+      document.querySelectorAll('[data-dr-contact-number]').forEach(node => { node.textContent = phone.startsWith('968') && phone.length === 11 ? phone.slice(3) : '+' + phone; });
+    }
   }
   async function freshSettings() {
     if (!pendingSettings) pendingSettings = fetch('/api/settings',{cache:'no-store'}).then(r => {
