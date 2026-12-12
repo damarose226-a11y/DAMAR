@@ -1,5 +1,7 @@
 (()=> {
 const D={
+"داما روز • مسقط":"Dama Rose • Muscat","حلويات شامية أصيلة":"Authentic Levantine sweets","وصفاتنا التقليدية وتقديم يليق بكل مناسبة.":"Traditional recipes, presented for every occasion.","تسوّق الآن":"Shop now",
+
 "تسوق الآن":"Shop now","تسوق حسب الفئة":"Shop by category","تسوق الهدايا":"Shop gifts","عرض العروض":"View offers","اعرف المزيد":"Learn more","معلومات مهمة":"Information","اطلب عبر واتساب":"Order on WhatsApp","سياسة الخصوصية":"Privacy policy","الشروط والأحكام":"Terms and conditions","مسقط، شارع 18 نوفمبر":"Muscat, 18 November Street","شاهدوا أجواءنا":"Discover Dama Rose","لقطات من منتجاتنا وتجربتنا اليومية.":"A look at our sweets and daily work.","الأسعار لا تشمل ضريبة القيمة المضافة":"Prices exclude VAT","بيانات العميل":"Customer details","الاسم":"Name","رقم الهاتف":"Phone number","إغلاق":"Close",
 "سلطنة عمان، مسقط، شارع 18 نوفمبر، مقابل ستاربكس":"Oman, Muscat, 18 November Street, opposite Starbucks","جاري تحميل المنتجات…":"Loading products…","جاري تحميل المنتج…":"Loading product…","جاري تحميل العروض…":"Loading offers…",
 "في داما روز نحافظ على روح الحلويات الشامية الأصيلة ونقدمها بأسلوب عصري راقٍ. نهتم بالتفاصيل من اختيار المكونات وحتى التغليف، لتصل كل قطعة كما يجب أن تكون.":"At Dama Rose, we present traditional Levantine sweets with a modern touch. We take care with every detail, from selecting ingredients to preparing the packaging.",
