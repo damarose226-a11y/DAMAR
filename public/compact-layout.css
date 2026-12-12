@@ -134,6 +134,20 @@ main:has(.cartbox) .item .controls { flex-wrap:wrap; }
 main:has(.cartbox) .summary { padding:16px; }
 main:has(.cartbox) .whatsapp,#customOrderForm .send { min-height:47px; border-radius:10px; }
 main:has(.cartbox) .customer-error { margin:0; }
+.dr-checkout-terms { margin:5px 0 0; text-align:center; }
+.dr-checkout-terms a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding-inline:.5em;
+  font-size:.9rem;
+  font-weight:700;
+}
+.dr-checkout-terms a,.dr-legal article a {
+  color:var(--lux-gold-bright);
+  text-decoration:underline;
+  text-underline-offset:.18em;
+}
 #customOrderForm .field input,#customOrderForm .field textarea { min-width:0; }
 .order-layout>* { min-width:0; }
 .menu-index { scroll-padding-inline:6px; overscroll-behavior-inline:contain; }
