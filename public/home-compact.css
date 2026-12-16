@@ -80,7 +80,7 @@
 .dr-home-compact #home .dr-hero-actions .dr-button {
   border-radius:999px;
   min-height:44px;
-  min-width:142px;
+  padding-inline:clamp(.75rem,1.6vw,1.125rem);
 }
 
 .dr-home-compact .dr-home-section { margin-block:27px 32px; }
@@ -180,8 +180,7 @@
   }
   .dr-home-compact #home .dr-kicker { font-size:.78rem; margin-bottom:5px; }
   .dr-home-compact #home .dr-hero-copy h1 { margin-bottom:8px; }
-  .dr-home-compact #home .dr-hero-actions { margin-top:12px; }
-  .dr-home-compact #home .dr-hero-actions .dr-button { min-height:42px; min-width:125px; }
+  .dr-home-compact #home .dr-hero-actions { gap:8px; margin-top:12px; }
   .dr-home-compact .dr-home-section { margin-block:18px 23px; }
   .dr-home-compact #products,.dr-home-compact #product-list { scroll-margin-top:61px; }
   .dr-home-compact .dr-category-grid { gap:8px; }
