@@ -56,12 +56,25 @@
 }
 .dr-home-compact #home .dr-hero-fallback { opacity:.65; width:min(240px,54%) }
 .dr-home-compact #home .dr-hero-copy h1 {
-  font-size:clamp(2.4rem,4.4vw,4.1rem);
+  font-size:clamp(1.5rem,1rem + 2vw,2.75rem);
+  font-weight:700;
   letter-spacing:normal;
-  line-height:1.125;
-  margin-block:0 9px;
+  line-height:1.2;
+  margin-block:0 12px;
 }
-.dr-home-compact #home .dr-hero-summary { color:var(--lux-text) !important; margin-bottom:0; }
+.dr-home-compact #home .dr-hero-title-accent {
+  display:block;
+  margin-block-start:.1em;
+  color:var(--lux-gold-bright);
+  font-size:.85em;
+  font-weight:500;
+}
+.dr-home-compact #home .dr-hero-summary {
+  color:var(--lux-text) !important;
+  font-size:clamp(.9375rem,1.2vw,1.0625rem);
+  line-height:1.6;
+  margin-bottom:0;
+}
 .dr-home-compact #home .dr-kicker { margin:0 0 9px }
 .dr-home-compact #home .dr-hero-actions { margin-top:18px; }
 .dr-home-compact #home .dr-hero-actions .dr-button {
@@ -166,8 +179,7 @@
     background:linear-gradient(to bottom,rgb(7 42 34 / .08) 5%,transparent 31%,rgb(7 42 34 / .62) 58%,#072A22 89%);
   }
   .dr-home-compact #home .dr-kicker { font-size:.78rem; margin-bottom:5px; }
-  .dr-home-compact #home .dr-hero-copy h1 { font-size:clamp(1.9rem,8.3vw,3.4rem); margin-bottom:6px; }
-  .dr-home-compact #home .dr-hero-summary { font-size:.95rem; }
+  .dr-home-compact #home .dr-hero-copy h1 { margin-bottom:8px; }
   .dr-home-compact #home .dr-hero-actions { margin-top:12px; }
   .dr-home-compact #home .dr-hero-actions .dr-button { min-height:42px; min-width:125px; }
   .dr-home-compact .dr-home-section { margin-block:18px 23px; }
