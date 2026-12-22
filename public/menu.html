@@ -28,7 +28,15 @@ footer{background:#061f19;color:#e5dbc6;border-top:2px solid var(--gold);padding
 <main id="drMain">
 <section class="hero dr-page-hero"><div class="container hero-copy"><div class="eyebrow">DAMA ROSE</div><h1>قائمة أسعار داما روز</h1><p>جميع أصنافنا وأسعارها في قائمة مرتبة وسهلة التصفح.</p></div></section>
 <div class="index-wrap"><nav class="container menu-index" id="menuIndex" aria-label="اختر القسم"></nav></div>
-<section class="content"><div class="container"><div class="content-head"><div><div class="eyebrow" style="color:#8a642a">المنيو والأسعار</div><h2>اختر القسم</h2></div><div class="note">الأسعار بالريال العُماني ولا تشمل ضريبة القيمة المضافة</div></div><div class="menu-grid" id="menuGrid"></div></div></section>
+<section class="content"><div class="container">
+  <div class="content-head"><div><div class="eyebrow" style="color:#8a642a">المنيو والأسعار</div><h2>اختر القسم</h2></div><div class="note">الأسعار بالريال العُماني ولا تشمل ضريبة القيمة المضافة</div></div>
+  <div class="dr-shop-search" role="search" id="menuSearchBox">
+    <input id="menuSearch" type="search" aria-controls="menuGrid" aria-label="البحث في قائمة الأسعار" placeholder="ابحث عن صنف أو قسم" autocomplete="off">
+    <button id="menuClearSearch" type="button" hidden>مسح</button>
+  </div>
+  <p id="menuSearchStatus" role="status" hidden></p>
+  <div class="menu-grid" id="menuGrid"></div>
+</div></section>
 </main>
 <footer class="dr-footer"><div class="dr-footer-inner">
   <section class="dr-footer-brand"><a href="/" aria-label="Dama Rose"><img data-dr-logo src="/logo.png" alt="Dama Rose" loading="lazy"></a><p>حلويات عربية فاخرة بطابع شامي أصيل</p></section>
@@ -131,35 +139,75 @@ const menuEsc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<
 function validMenu(value){return Array.isArray(value)&&value.every(section=>section&&typeof section==='object'&&Array.isArray(section.items))}
 function parseMenu(raw){try{const value=typeof raw==='string'?JSON.parse(raw):raw;return validMenu(value)?value:null}catch{return null}}
 function safeId(value,index){const id=String(value||'section-'+index).replace(/[^a-zA-Z0-9_-]/g,'-');return 'menu-'+id}
-function renderMenu(data){
+const menuSearch = document.getElementById('menuSearch');
+const clearMenuSearch = document.getElementById('menuClearSearch');
+const menuSearchStatus = document.getElementById('menuSearchStatus');
+const normalizeMenuSearch = value => String(value ?? '').normalize('NFKC').toLowerCase()
+  .replace(/[\u0640\u064b-\u065f]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
+let currentMenu = [];
+
+function renderMenu(){
   const lang=menuLang(), grid=document.getElementById('menuGrid'), index=document.getElementById('menuIndex');
+  const english = lang === 'en';
+  const words = normalizeMenuSearch(menuSearch.value).split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
   document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
-  if(!data.length){grid.innerHTML='<div class="empty">لا توجد أصناف في المنيو حاليًا.</div>';index.innerHTML='';return}
-  index.innerHTML=data.map((section,i)=>'<a href="#'+safeId(section.id,i)+'">'+menuEsc(lang==='en'?(section.en||section.ar):section.ar)+'</a>').join('');
-  grid.innerHTML=data.map((section,i)=>{
+  menuSearch.placeholder = english ? 'Search dishes or categories' : 'ابحث عن صنف أو قسم';
+  menuSearch.setAttribute('aria-label', english ? 'Search the menu' : 'البحث في قائمة الأسعار');
+  clearMenuSearch.textContent = english ? 'Clear' : 'مسح';
+  clearMenuSearch.hidden = !menuSearch.value;
+  const data = currentMenu.map((section, i) => {
+    const items = searching ? section.items.filter(item => {
+      const terms = normalizeMenuSearch([section.ar, section.en, item.ar, item.en].join(' '));
+      return words.every(word => terms.includes(word));
+    }) : section.items;
+    return { ...section, items, anchor: safeId(section.id, i) };
+  }).filter(section => !searching || section.items.length);
+  const count = data.reduce((total, section) => total + section.items.length, 0);
+  menuSearchStatus.hidden = !searching || !count;
+  menuSearchStatus.textContent = searching && count
+    ? (english ? `${count} ${count === 1 ? 'result' : 'results'}` : `عدد النتائج ${count}`)
+    : '';
+  index.innerHTML=data.map(section=>'<a href="#'+section.anchor+'">'+menuEsc(english?(section.en||section.ar):section.ar)+'</a>').join('');
+  if (!data.length) {
+    const empty = searching
+      ? (english ? 'No dishes match your search.' : 'لا توجد أصناف تطابق البحث.')
+      : (english ? 'No dishes are available right now.' : 'لا توجد أصناف في المنيو حاليًا.');
+    grid.innerHTML = '<p class="empty" role="status">' + empty + '</p>';
+    return;
+  }
+  grid.innerHTML=data.map(section=>{
     const title=lang==='en'?(section.en||section.ar):section.ar;
     const items=(section.items||[]).map(item=>{
       const name=lang==='en'?(item.en||item.ar):item.ar;
       const unit=lang==='en'?(item.unit_en||item.unit_ar):item.unit_ar;
       return '<div class="menu-item"><div class="item-name">'+menuEsc(name)+'</div><div class="item-price"><strong>'+menuEsc(item.price)+' '+(lang==='en'?'OMR':'ر.ع')+'</strong><small>'+menuEsc(unit||'')+'</small></div></div>';
     }).join('');
-    return '<article class="menu-section" id="'+safeId(section.id,i)+'"><div class="section-title"><h3>'+menuEsc(title)+'</h3><span>'+(section.items||[]).length+'</span></div><div class="items">'+items+'</div></article>';
+    return '<article class="menu-section" id="'+section.anchor+'"><div class="section-title"><h3>'+menuEsc(title)+'</h3><span>'+section.items.length+'</span></div><div class="items">'+items+'</div></article>';
   }).join('');
 }
 async function loadMenu(){
   const defaults=Array.isArray(window.DAMA_MENU_DEFAULT)?window.DAMA_MENU_DEFAULT:[];
   let cached=null;try{cached=parseMenu(localStorage.getItem('damaRoseTextMenu')||'')}catch{}
-  renderMenu(cached||defaults);
+  currentMenu=cached||defaults;
+  renderMenu();
   try{
     const response=await fetch('/api/settings?fresh='+Date.now(),{cache:'no-store'});
     if(!response.ok)throw new Error('menu');
     const settings=await response.json();
     const fresh=parseMenu(settings.menu_data)||defaults;
-    localStorage.setItem('damaRoseTextMenu',JSON.stringify(fresh));
-    renderMenu(fresh);
+    currentMenu=fresh;
+    renderMenu();
+    try{localStorage.setItem('damaRoseTextMenu',JSON.stringify(fresh))}catch{}
   }catch(error){if(!cached&&!defaults.length)document.getElementById('menuGrid').innerHTML='<div class="empty menu-error">تعذر تحميل المنيو حاليًا.</div>'}
 }
 try{const cart=JSON.parse(localStorage.getItem('damaRoseCart')||'[]');document.getElementById('cartBadge').textContent=cart.reduce((sum,item)=>sum+(Number(item.quantity)||0),0)}catch{}
+menuSearch.addEventListener('input', renderMenu);
+clearMenuSearch.addEventListener('click', () => {
+  menuSearch.value = '';
+  renderMenu();
+  menuSearch.focus();
+});
 loadMenu();
 </script>
 <script src="/lang.js?v=20261212-compact"></script>

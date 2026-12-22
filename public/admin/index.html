@@ -17,7 +17,19 @@
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{position:fixed;right:-255px;width:240px;z-index:20;transition:.2s}.side.open{right:0}.mobile{display:inline-block}.stats{grid-template-columns:1fr 1fr}.grid2,.menu-section-fields,.menu-item-fields{grid-template-columns:1fr}.menu-item-fields .field:nth-child(3){grid-column:auto}.content{padding:14px}.menu-section-top{align-items:stretch;flex-direction:column}}
 @media(max-width:500px){.stats{grid-template-columns:1fr}.perms{grid-template-columns:1fr}.variant{grid-template-columns:1fr 1fr}.variant .danger{grid-column:1/-1}}
 
-.bg-editor{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.8fr);gap:20px}.bg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bg-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.bg-preview-head .bg-actions{margin:0}.bg-frame-wrap{margin:12px auto;width:100%;max-width:100%;border:1px solid rgba(201,164,93,.45);border-radius:14px;overflow:hidden;background:#072A22}.bg-frame-wrap.mobile-view{max-width:390px}.bg-frame-wrap iframe{display:block;width:100%;height:620px;border:0}.bg-editor input[type=range]{width:100%;accent-color:#C9A45D;padding:0;border:0}.bg-editor button:disabled{opacity:.5;cursor:not-allowed}#bgStatus{min-height:1.5em;font-size:13px;line-height:1.7}@media(max-width:1000px){.bg-editor{grid-template-columns:1fr}.bg-frame-wrap iframe{height:540px}}
+.bg-editor { display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,1.8fr);gap:20px }
+.bg-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:12px }
+.bg-preview-head { display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap }
+.bg-preview-head .bg-actions { margin:0 }
+.bg-preview-head button[aria-pressed=true] { border-color:#C9A45D;color:#DFC07A }
+.bg-frame-wrap { position:relative;margin:12px auto;width:100%;height:560px;border:1px solid rgba(201,164,93,.45);border-radius:14px;overflow:hidden;background:#072A22 }
+.bg-frame-wrap.mobile-view { max-width:390px }
+.bg-frame-wrap iframe { display:block;position:absolute;inset-block-start:0;inset-inline-start:0;width:100%;height:100%;border:0;transform-origin:top right }
+.bg-editor input[type=range] { width:100%;accent-color:#C9A45D;padding:0;border:0 }
+.bg-editor button:disabled { opacity:.5;cursor:not-allowed }
+#bgStatus { min-height:1.5em;font-size:.875rem;line-height:1.7 }
+#bgStatus[data-error] { color:#FFB6A4 }
+@media(max-width:1000px) { .bg-editor { grid-template-columns:1fr } .bg-frame-wrap { height:500px } }
 </style>
 <link rel="stylesheet" href="/admin/admin-theme.css?v=20261212-compact">
 </head>
@@ -59,7 +71,67 @@
 <section id="managers" class="page hidden"><div class="panel"><div class="panel-head"><h3>المدراء والصلاحيات</h3><button class="btn gold" id="addManager">+ إضافة مدير</button></div><div id="managersWrap"></div></div></section>
 <section id="catalogInsights" class="page hidden"><div class="panel"><div class="panel-head"><h3>إحصائيات الكتالوج</h3><button type="button" class="btn gold" id="catalogExport">تصدير المنتجات CSV</button></div><p class="muted">بيانات فعلية من قائمة المنتجات والعروض المحمّلة من الخادم. لا تمثل عدد الزوار أو المبيعات أو كمية المخزون.</p><div class="stats"><div class="stat"><b id="catVisible">—</b>منتجات ظاهرة</div><div class="stat"><b id="catHidden">—</b>منتجات مخفية</div><div class="stat"><b id="catVariants">—</b>أحجام مسجلة</div><div class="stat"><b id="catPicks">—</b>مختارات الأكثر مبيعاً</div></div><div id="catBreakdown" class="table-wrap" style="margin-top:20px"></div></div><div class="panel"><h3>بحث ومراجعة توفر المنتجات</h3><div class="grid2"><div class="field"><label for="catSearch">بحث عن منتج</label><input id="catSearch" type="search" placeholder="الاسم بالعربية أو الإنجليزية"></div><div class="field"><label for="catFilter">حالة العرض</label><select id="catFilter"><option value="all">الجميع</option><option value="visible">ظاهرة</option><option value="hidden">مخفية</option><option value="unknown">غير محددة</option></select></div></div><p class="muted">حالة العرض ليست كمية المخزون الفعلية. تغيير توفر المنتج يحتاج دعم الخادم.</p><div id="catRows" class="table-wrap"></div></div><div class="panel"><h3>روابط التسويق</h3><p>شارك روابط صفحات المتجر مع العملاء.</p><div id="marketingLinks" class="actions"></div><p id="marketingStatus" role="status" class="muted"></p></div></section>
 <section id="media" class="page hidden"><div class="panel"><div class="media-intro"><div><h3>إدارة الصور والوسائط</h3><p class="muted">تحكم بصور الموقع والمنتجات من مكان واحد. احفظ مسودة على جهازك وعاينها قبل النشر.</p></div><span class="media-state" id="mediaState" role="status">لا توجد تغييرات غير محفوظة</span></div><div class="media-tabs" id="mediaTabs" role="tablist"><button class="media-tab active" data-media-tab="home" type="button">الرئيسية</button><button class="media-tab" data-media-tab="categories" type="button">الفئات</button><button class="media-tab" data-media-tab="products" type="button">المنتجات</button><button class="media-tab" data-media-tab="offers" type="button">العروض</button><button class="media-tab" data-media-tab="gifts" type="button">الهدايا</button><button class="media-tab" data-media-tab="pages" type="button">الصفحات الأخرى</button><button class="media-tab" data-media-tab="branding" type="button">الشعارات والخلفيات</button><button class="media-tab" data-media-tab="library" type="button">مكتبة الوسائط</button></div><div class="media-toolbar"><input class="media-search" id="mediaSearch" type="search" aria-label="البحث في الصور" placeholder="ابحث باسم الصورة أو مكان استخدامها"><label class="field media-target">ضبط القص حسب الشاشة<select id="mediaEditDevice"><option value="desktop">كمبيوتر</option><option value="mobile">جوال</option></select></label><span class="muted" id="mediaCount"></span></div><div class="media-grid" id="mediaGrid"></div><div class="empty hidden" id="mediaEmpty">لا توجد صور مطابقة.</div><div class="media-preview-panel hidden" id="mediaPreviewPanel"><div class="media-preview-head"><div><b>معاينة المسودة</b><div class="muted">بدّل بين الكمبيوتر والجوال وراجع الصور قبل النشر.</div></div><div class="media-device-switch"><button class="btn ghost active" type="button" data-preview-device="desktop">كمبيوتر</button><button class="btn ghost" type="button" data-preview-device="mobile">جوال</button><button class="btn ghost" id="closeMediaPreview" type="button">إغلاق</button></div></div><div class="media-preview-stage"><iframe class="media-preview-frame desktop" id="mediaPreviewFrame" title="معاينة مسودة صور الموقع" src="about:blank"></iframe></div></div><div class="media-publishbar"><div><b>آخر مسودة</b><div class="muted" id="mediaDraftTime">لم تُحفظ مسودة بعد</div><div class="muted" id="mediaPublishHint">المسودة محفوظة في متصفحك. النشر يحتاج ربط تخزين الوسائط.</div></div><div class="media-publish-actions"><button class="btn ghost" id="restoreMediaDraft" type="button">استعادة النسخة السابقة</button><button class="btn ghost" id="saveMediaDraft" type="button">حفظ كمسودة</button><button class="btn gold" id="previewMediaDraft" type="button">معاينة</button><button class="btn primary" id="publishMediaDraft" type="button" disabled aria-describedby="mediaPublishHint">نشر التغييرات</button></div></div></div></section>
-<section id="pageBackgrounds" class="page hidden"><div class="panel"><h3>خلفيات الصفحات</h3><p class="muted">اختر صفحة وصورة، ثم اضبط درجة ظهور الخلفية. المعاينة لا تغير ما يراه الزوار حتى الحفظ.</p><div class="bg-editor"><div><div class="field"><label for="bgPage">الصفحة</label><select id="bgPage"><option value="index">الرئيسية</option><option value="about">من نحن</option><option value="baklava">البقلاوات</option><option value="bestsellers">الأكثر مبيعاً</option><option value="cart">السلة</option><option value="contact">تواصل معنا</option><option value="custom-order">تخصيص الطلب</option><option value="dry">النواشف</option><option value="gifts">الهدايا</option><option value="icecream">البوظة</option><option value="kunafa">الكنافة</option><option value="menu">المنيو</option><option value="offers">العروض</option><option value="product">تفاصيل المنتج</option><option value="qashtah">القشاطي</option><option value="privacy">سياسة الخصوصية</option><option value="terms">الشروط والأحكام</option></select></div><div class="field"><label for="bgFile">صورة الخلفية</label><input id="bgFile" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPEG أو PNG أو WebP، حتى 10 ميغابايت. تُضغط الصورة قبل الحفظ.</small></div><div class="field"><label for="bgOpacity">درجة ظهور الصورة: <output id="bgValue">35%</output></label><input id="bgOpacity" type="range" min="0" max="100" step="1" value="35"><small class="muted">النصوص والبطاقات لا تتأثر بالشفافية.</small></div><div class="bg-actions"><button id="bgRemove" class="btn ghost" type="button">إزالة الخلفية</button><button id="bgDiscard" class="btn ghost" type="button">إلغاء التغييرات</button><button id="bgSave" class="btn primary" type="button" disabled>الموافقة والحفظ</button></div><p id="bgStatus" role="status" aria-live="polite"></p></div><div><div class="bg-preview-head"><b>معاينة مباشرة قبل الحفظ</b><div class="bg-actions"><button class="btn ghost" id="bgDesktop" type="button">كمبيوتر</button><button class="btn ghost" id="bgMobile" type="button">جوال</button></div></div><div class="bg-frame-wrap" id="bgFrameWrap"><iframe id="bgFrame" title="معاينة خلفية الصفحة" tabindex="-1" loading="lazy"></iframe></div><small class="muted">المعاينة للعرض فقط ولا تؤثر على الزوار.</small></div></div></div></section>
+<section id="pageBackgrounds" class="page hidden">
+  <div class="panel">
+    <h3>خلفيات الصفحات</h3>
+    <div class="bg-editor">
+      <div>
+        <div class="field">
+          <label for="bgPage">الصفحة</label>
+          <select id="bgPage">
+            <option value="index">الرئيسية</option>
+            <option value="about">من نحن</option>
+            <option value="baklava">البقلاوات</option>
+            <option value="bestsellers">الأكثر مبيعاً</option>
+            <option value="cart">السلة</option>
+            <option value="contact">تواصل معنا</option>
+            <option value="custom-order">تخصيص الطلب</option>
+            <option value="dry">النواشف</option>
+            <option value="gifts">الهدايا</option>
+            <option value="icecream">البوظة</option>
+            <option value="kunafa">الكنافة</option>
+            <option value="menu">المنيو</option>
+            <option value="offers">العروض</option>
+            <option value="product">تفاصيل المنتج</option>
+            <option value="qashtah">القشاطي</option>
+            <option value="privacy">سياسة الخصوصية</option>
+            <option value="terms">الشروط والأحكام</option>
+          </select>
+          <small class="muted" id="bgPublished"></small>
+        </div>
+        <div class="field">
+          <label for="bgFile">صورة الخلفية</label>
+          <input id="bgFile" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="bgFileHelp">
+          <small class="muted" id="bgFileHelp">JPEG أو PNG أو WebP، حتى 10 ميغابايت.</small>
+        </div>
+        <div class="field">
+          <label for="bgOpacity">ظهور الخلفية <output id="bgValue" for="bgOpacity">35%</output></label>
+          <input id="bgOpacity" type="range" min="0" max="100" step="1" value="35">
+        </div>
+        <div class="bg-actions">
+          <button id="bgSave" class="btn primary" type="button" disabled>حفظ ونشر</button>
+          <button id="bgRemove" class="btn ghost" type="button" disabled>استعادة الخلفية الأصلية</button>
+          <button id="bgDiscard" class="btn ghost" type="button" disabled>إلغاء المسودة</button>
+          <button id="bgRetry" class="btn ghost" type="button" hidden>إعادة التحميل</button>
+        </div>
+        <p id="bgStatus" role="status"></p>
+      </div>
+      <div>
+        <div class="bg-preview-head">
+          <b>معاينة الصفحة</b>
+          <div class="bg-actions" role="group" aria-label="حجم المعاينة">
+            <button class="btn ghost" id="bgDesktop" type="button" aria-pressed="true">كمبيوتر</button>
+            <button class="btn ghost" id="bgMobile" type="button" aria-pressed="false">جوال</button>
+          </div>
+        </div>
+        <div class="bg-frame-wrap" id="bgFrameWrap">
+          <iframe id="bgFrame" title="معاينة خلفية الصفحة" tabindex="-1"></iframe>
+        </div>
+        <a id="bgView" href="/" target="_blank" rel="noopener">فتح الصفحة في تبويب جديد</a>
+      </div>
+    </div>
+  </div>
+</section>
 <section id="settings" class="page hidden"><div class="panel"><h3>إعدادات الموقع</h3><div class="grid2"><div class="field"><label>رقم واتساب</label><input id="setWhats"></div><div class="field"><label>العنوان</label><input id="setAddress"></div></div><h3 style="margin-top:22px">صور الواجهة</h3><p class="muted">يمكنك تغيير صور الواجهة بدون تعديل الكود.</p><div class="grid2"><div class="field"><label>صورة الواجهة الرئيسية</label><input id="homeHero" type="file" accept="image/*"><img id="prevHomeHero" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('home_hero_image')">حذف الصورة</button></div></div><h3 style="margin-top:22px">فيديو الصفحة الرئيسية</h3><p class="muted">ارفع فيديو MP4 أو WebM أو MOV بحد أقصى 50 ميغابايت. بعد الحفظ اضغط «تحديث الموقع».</p><div class="grid2"><div class="field"><label>اختيار الفيديو</label><input id="homeVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"><video id="homeVideoPreview" class="hidden" controls playsinline preload="metadata" style="width:min(100%,520px);max-height:300px;border-radius:14px;background:#111"></video><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" type="button" id="uploadHomeVideo">رفع الفيديو وحفظه</button><button class="btn ghost" type="button" id="clearHomeVideo">حذف الفيديو</button></div><span class="muted" id="homeVideoStatus"></span></div></div><h3 style="margin-top:22px">فيديو صفحة من نحن</h3><p class="muted">ارفع فيديو ليظهر تحت النص التعريفي في صفحة «من نحن» (حتى 50 ميغابايت).</p><div class="field"><label>اختيار فيديو من نحن</label><input id="aboutVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"><video id="aboutVideoPreview" class="hidden" controls playsinline preload="metadata" style="width:min(100%,520px);max-height:300px;border-radius:14px;background:#111"></video><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" type="button" id="uploadAboutVideo">رفع فيديو من نحن</button><button class="btn ghost" type="button" id="clearAboutVideo">حذف فيديو من نحن</button></div><span class="muted" id="aboutVideoStatus"></span></div><h3 style="margin-top:22px">أغلفة الأقسام</h3><p class="muted">غيّر غلاف كل قسم من هنا. الصورة تظهر كغلاف كامل للقسم في الصفحة الرئيسية.</p><div class="grid2"><div class="field"><label>غلاف بقلاوات</label><input id="catBaklava" type="file" accept="image/*"><img id="prevBaklava" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_baklava')">حذف الغلاف</button></div><div class="field"><label>غلاف قشاطي</label><input id="catQashtah" type="file" accept="image/*"><img id="prevQashtah" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_qashtah')">حذف الغلاف</button></div><div class="field"><label>غلاف كنافة</label><input id="catKunafa" type="file" accept="image/*"><img id="prevKunafa" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_kunafa')">حذف الغلاف</button></div><div class="field"><label>غلاف نواشف</label><input id="catDry" type="file" accept="image/*"><img id="prevDry" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_dry')">حذف الغلاف</button></div><div class="field"><label>غلاف بوظة</label><input id="catIcecream" type="file" accept="image/*"><img id="prevIcecream" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_icecream')">حذف الغلاف</button></div><div class="field"><label>غلاف هدايا داما روز</label><input id="catGifts" type="file" accept="image/*"><img id="prevGifts" class="cat-preview hidden" alt=""><button class="btn ghost" type="button" onclick="clearCategoryCover('category_image_gifts')">حذف الغلاف</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" id="saveSettings">حفظ الإعدادات والأغلفة</button><button class="btn gold" id="refreshSite">تحديث الموقع</button><span class="muted" id="refreshStatus"></span></div></div></section>
 </div></main></div>
 
@@ -364,5 +436,5 @@ init();
 </script>
 <script src="/admin/catalog-insights.js?v=20261212"></script>
 <script src="/admin/media-manager.js?v=20261212"></script>
-<script src="/admin/page-backgrounds.js?v=20261212"></script>
+<script src="/admin/page-backgrounds.js?v=20261223"></script>
 </body></html>

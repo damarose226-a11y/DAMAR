@@ -101,6 +101,12 @@ app.use('/api', async (req, res) => {
 
     const contentType = upstream.headers.get('content-type');
     if (contentType) res.setHeader('content-type', contentType);
+    if (req.method === 'GET' && /^\/page-background\/[a-z-]+\/image$/.test(req.path) &&
+        upstream.ok && /^image\/(?:jpeg|png|webp)$/.test(contentType || '')) {
+      res.setHeader('Cache-Control', upstream.headers.get('cache-control') || 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.removeHeader('Vary');
+    }
 
     const newSession = upstream.headers.get('x-dama-session');
     if (newSession) {

@@ -347,14 +347,40 @@ footer .dr-footer-nav a:hover,footer .dr-footer-nav a[aria-current="page"]{color
 .customer select,.customer textarea{width:100%;padding:12px;border:1px solid #C9A45D;border-radius:12px;font:inherit;box-sizing:border-box}.customer [hidden]{display:none!important}.dr-checkout-note{grid-column:1/-1;color:#D7CCB8;font-size:13px;line-height:1.6;margin:0}.customer-error{grid-column:1/-1}
 
 
-/* Individually configured page backgrounds; text and card opacity stay unchanged. */
-html.dr-custom-background body{background-image:linear-gradient(rgba(7,42,34,calc(1 - var(--dr-page-opacity))),rgba(7,42,34,calc(1 - var(--dr-page-opacity)))),var(--dr-page-image)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
-html.dr-custom-background #products,html.dr-custom-background #product-list,html.dr-custom-background .daily-picks{background:transparent!important}
-html.dr-custom-background .hero,html.dr-custom-background #home.hero{background:linear-gradient(rgba(7,42,34,calc(1 - var(--dr-page-opacity))),rgba(12,55,48,calc(1 - var(--dr-page-opacity)))),var(--dr-page-image)!important;background-size:cover!important;background-position:center!important;background-color:#072A22!important;background-blend-mode:normal!important}
-html.dr-custom-background .hero .hero-cover{visibility:hidden!important}
-html.dr-custom-background .hero h1,html.dr-custom-background .hero h2,html.dr-custom-background .hero p{text-shadow:0 1px 5px #072A22,0 2px 10px #072A22!important}
+/* Page backgrounds are sized to the viewport and kept behind the content. */
+html.dr-custom-background body {
+  isolation:isolate;
+  background-image:none !important;
+}
+html.dr-custom-background body::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:var(--dr-page-image) center/cover no-repeat;
+  opacity:calc(var(--dr-page-opacity) * .7);
+}
+html.dr-custom-background #products,
+html.dr-custom-background #product-list,
+html.dr-custom-background .daily-picks { background:transparent !important; }
+html.dr-custom-background body :is(.hero,#home.hero),
+html.dr-custom-background body.dr-home #home.hero {
+  background:linear-gradient(var(--dr-background-direction,to left),
+    rgb(7 42 34 / calc(1 - var(--dr-page-opacity) * .42)),
+    rgb(7 42 34 / calc(1 - var(--dr-page-opacity) * .88))),
+    var(--dr-page-image) center/cover no-repeat #072A22 !important;
+  background-blend-mode:normal !important;
+}
+html.dr-custom-background[dir=ltr] { --dr-background-direction:to right; }
+html.dr-custom-background .hero .hero-cover,
+html.dr-custom-background #home .dr-hero-visual { visibility:hidden; }
+html.dr-custom-background .hero :is(h1,h2,p) { text-shadow:0 1px 6px #072A22; }
+@media(max-width:760px) {
+  html.dr-custom-background[dir] { --dr-background-direction:to top; }
+}
 
 /* Legal pages linked from the footer. */
 .dr-legal{width:min(920px,92%);margin:56px auto 76px;display:grid;gap:22px}.dr-legal article{padding:clamp(22px,4vw,42px);border:1px solid rgba(201,164,93,.28);border-radius:20px;background:linear-gradient(145deg,#205044,#0C3730);box-shadow:0 18px 46px rgba(0,0,0,.22)}.dr-legal h1{margin:8px 0 24px;color:#DFC07A;font-size:clamp(30px,5vw,48px)}.dr-legal h2{margin:28px 0 8px;color:#C9A45D;font-size:22px}.dr-legal p{margin:0;color:#D7CCB8;line-height:2}.dr-legal .eyebrow{color:#C9A45D}
 .dr-footer-mark{display:block;width:max-content;margin:0 auto 12px}.dr-footer-mark img{display:block;width:auto;height:72px;object-fit:contain}.topbar .dr-brand{order:-1}
-@media(max-width:700px){html.dr-custom-background body{background-attachment:scroll!important}.dr-legal{margin-top:30px}}
+@media(max-width:700px){.dr-legal{margin-top:30px}}
