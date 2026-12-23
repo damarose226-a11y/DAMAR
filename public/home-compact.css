@@ -84,7 +84,7 @@
 }
 
 .dr-home-compact .dr-home-section { margin-block:27px 32px; }
-.dr-home-compact #products,.dr-home-compact #product-list { scroll-margin-top:67px; }
+.dr-home-compact :is(#daily-picks,#products,#product-list,#home-gifts) { scroll-margin-top:67px; }
 .dr-home-compact .dr-section-heading { margin-bottom:13px; }
 .dr-home-compact .dr-section-heading h2 { font-size:clamp(1.42rem,2.3vw,1.95rem); }
 .dr-home-compact #products .dr-section-heading,
@@ -218,7 +218,65 @@
   grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);
 }
 .dr-home-compact .dr-best-grid .dr-catalog-photo { height:100%; min-height:153px; aspect-ratio:auto; }
-.dr-home-compact .dr-promo-gift { border-radius:13px; }
+.dr-home-gifts {
+  display:grid;
+  grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr);
+  align-items:center;
+  padding:clamp(12px,1.45vw,20px);
+  border:1px solid var(--sample-edge);
+  border-radius:22px;
+  background:linear-gradient(135deg,#154538,#0B3329 58%,#072A22);
+  box-shadow:0 16px 36px rgb(3 18 15 / .21);
+}
+.dr-home-gifts:has(#drGiftPhoto[hidden]) { grid-template-columns:1fr; }
+.dr-home-gifts-photo {
+  position:relative;
+  overflow:hidden;
+  aspect-ratio:16 / 9;
+  border:1px solid rgb(201 164 93 / .35);
+  border-radius:16px;
+  background:var(--lux-surface);
+}
+.dr-home-gifts-photo:has(img[hidden]) { display:none; }
+.dr-home-gifts-photo img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:var(--dr-position,center);
+  transform:scale(var(--dr-scale,1));
+}
+.dr-home-gifts-copy {
+  min-inline-size:0;
+  padding:clamp(22px,3.5vw,48px);
+}
+.dr-home-gifts-copy h2 {
+  margin:0;
+  color:var(--lux-text);
+  font-size:clamp(1.65rem,3.1vw,2.6rem);
+  line-height:1.12;
+}
+.dr-home-gifts-copy h2::before {
+  content:"";
+  display:block;
+  inline-size:36px;
+  block-size:2px;
+  margin-block-end:16px;
+  background:var(--sample-gold);
+}
+.dr-home-gifts-copy p {
+  max-inline-size:37ch;
+  margin:12px 0 20px;
+  color:var(--lux-muted);
+  font-size:clamp(1rem,1.35vw,1.12rem);
+  line-height:1.65;
+}
+.dr-home-gifts-copy .dr-button {
+  min-block-size:46px;
+  border-radius:999px;
+  padding-inline:22px;
+}
 .dr-home-compact .dr-feature-band { margin-block-start:24px; border-block:1px solid var(--sample-edge); }
 .dr-home-compact .dr-feature-band li { padding-block:11px; }
 
@@ -247,13 +305,20 @@
   .dr-home-compact #home .dr-hero-copy h1 { margin-bottom:8px; }
   .dr-home-compact #home .dr-hero-actions { gap:8px; margin-top:12px; }
   .dr-home-compact .dr-home-section { margin-block:18px 23px; }
-  .dr-home-compact #products,.dr-home-compact #product-list { scroll-margin-top:61px; }
+  .dr-home-compact :is(#daily-picks,#products,#product-list,#home-gifts) { scroll-margin-top:61px; }
   .dr-category-photo img {
     object-position:var(--dr-position-mobile,center);
     transform:scale(calc(var(--dr-scale-mobile,1) * var(--dr-category-zoom,1)));
   }
   .dr-home-compact .dr-best-grid .dr-catalog-card { display:flex; }
   .dr-home-compact .dr-best-grid .dr-catalog-photo { min-height:0; height:auto; aspect-ratio:1.36; }
+  .dr-home-gifts { grid-template-columns:1fr; border-radius:18px; }
+  .dr-home-gifts-photo { aspect-ratio:3 / 2; border-radius:13px; }
+  .dr-home-gifts-photo img {
+    object-position:var(--dr-position-mobile,center);
+    transform:scale(var(--dr-scale-mobile,1));
+  }
+  .dr-home-gifts-copy { padding:20px 10px 12px; }
 
 
 }

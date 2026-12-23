@@ -95,7 +95,6 @@ html[dir=ltr] .dr-hero-visual { border-radius:18px 70px 18px 18px; }
 .dr-catalog-empty { grid-column:1/-1; color:var(--lux-muted); margin:0; padding:24px; border:1px dashed var(--lux-line-strong); border-radius:14px; text-align:center; background:var(--lux-card-2); }
 .dr-shop-search { border-color:var(--lux-line); padding:6px 11px; }
 .dr-shop-search input,.dr-shop-search button { min-height:42px; }
-.dr-promo-stack { display:grid; gap:14px; }
 .dr-promo { overflow:hidden; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); min-height:190px; border:1px solid var(--lux-line-strong); border-radius:17px; background:linear-gradient(120deg,var(--lux-surface),var(--lux-card)); }
 .dr-promo-copy { padding:clamp(18px,3vw,32px); position:relative; z-index:1; }
 .dr-promo h2 { margin:0; color:var(--lux-text); font-size:clamp(1.45rem,2.8vw,2rem); line-height:1.15; overflow-wrap:anywhere; }
@@ -169,7 +168,6 @@ body:has(.cartbox) .item { grid-template-columns:72px minmax(0,1fr) auto; overfl
   .dr-catalog-action .dr-size-select { flex-basis:100%; width:100%; }
   .dr-promo { min-height:160px; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); }
   .dr-promo-copy { padding:15px; }
-  .dr-promo-stack { gap:10px; }
   .dr-home-story { grid-template-columns:1fr; gap:6px; }
   .dr-home-story img { width:98px; height:82px; justify-self:start; }
   .dr-footer-inner { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 12px; }
