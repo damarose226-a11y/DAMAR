@@ -286,13 +286,13 @@ footer{background:#041713!important;color:#D7CCB8!important;border-top:1px solid
 .copy{color:#D7CCB8!important;background:transparent!important;border-top:1px solid rgba(201,164,93,.2)!important}
 
 /* Generic dialogs, should a storefront page use one */
-dialog,.modal,.modal-card,.drawer{
+dialog:not(.dr-welcome),.modal,.modal-card,.drawer{
   color:#FFF6E8!important;
   background:#205044!important;
   border:1px solid rgba(201,164,93,.32)!important;
   box-shadow:0 30px 80px rgba(0,0,0,.42)!important;
 }
-dialog::backdrop{background:rgba(2,15,12,.76)!important;backdrop-filter:blur(4px)}
+dialog:not(.dr-welcome)::backdrop{background:rgba(2,15,12,.76)!important;backdrop-filter:blur(4px)}
 
 @media(max-width:900px){
   .card:hover,.daily-card:hover,.offer-card:hover,.menu-section:hover,.contact-card:hover{transform:none!important}

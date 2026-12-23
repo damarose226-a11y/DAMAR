@@ -6,6 +6,92 @@
   background-image:none !important;
 }
 
+.dr-welcome {
+  position:fixed;
+  inset:0;
+  box-sizing:border-box;
+  inline-size:100%;
+  block-size:100%;
+  max-inline-size:none;
+  max-block-size:none;
+  margin:0;
+  padding:clamp(20px,5vw,54px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:0;
+  background:radial-gradient(ellipse at 50% 39%,#535639,#3B432B 48%,#283522 100%);
+  color:#FBF3DF;
+  font-family:inherit;
+  text-align:center;
+}
+.dr-welcome[open] {
+  display:grid;
+  place-items:center;
+  animation:dr-welcome-exit .35s ease 2.15s both;
+}
+.dr-welcome::backdrop { background:transparent; }
+.dr-welcome-content { inline-size:min(100%,46rem); }
+.dr-welcome-logo {
+  --dr-welcome-logo-size:min(254px,45vw,44vh);
+  display:block;
+  inline-size:var(--dr-welcome-logo-size);
+  block-size:var(--dr-welcome-logo-size);
+  margin:0 auto clamp(16px,3vw,29px);
+  object-fit:contain;
+  filter:drop-shadow(0 10px 22px rgb(12 19 9 / .28));
+  visibility:hidden;
+}
+.dr-welcome-logo-ready {
+  visibility:visible;
+  animation:dr-welcome-logo-in .62s ease-out both;
+}
+.dr-welcome-copy { animation:dr-welcome-copy-in .42s ease-out .18s both; }
+.dr-welcome-title {
+  margin:0;
+  font-size:clamp(1.45rem,4.35vw,2.45rem);
+  font-weight:800;
+  line-height:1.25;
+  text-wrap:balance;
+}
+.dr-welcome-message {
+  margin:10px 0 0;
+  color:#EAD4A1;
+  font-size:clamp(1rem,2.7vw,1.22rem);
+  line-height:1.5;
+}
+.dr-welcome-skip {
+  position:absolute;
+  inset-block-start:max(14px,env(safe-area-inset-top,0px));
+  inset-inline-start:max(14px,env(safe-area-inset-right,0px));
+  min-block-size:44px;
+  padding-inline:16px;
+  border:1px solid rgb(234 212 161 / .48);
+  border-radius:999px;
+  background:transparent;
+  color:#F8EAC8;
+  font:inherit;
+  font-size:.9rem;
+  cursor:pointer;
+}
+.dr-welcome-skip:hover { background:rgb(250 243 223 / .08); }
+.dr-welcome-skip:focus-visible { outline:2px solid #EAD4A1; outline-offset:3px; }
+@keyframes dr-welcome-logo-in {
+  from { opacity:0; transform:translateY(8px) scale(.9); }
+  to { opacity:1; transform:none; }
+}
+@keyframes dr-welcome-copy-in {
+  from { opacity:0; transform:translateY(5px); }
+  to { opacity:1; transform:none; }
+}
+@keyframes dr-welcome-exit {
+  from { opacity:1; }
+  to { opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .dr-welcome-logo,.dr-welcome-copy { animation:none; }
+  .dr-welcome[open] { animation-timing-function:steps(1,end); }
+}
+
 .dr-home.dr-home-compact #home.hero {
   min-height:var(--sample-hero-height);
   background:linear-gradient(110deg,#0C3730,#072A22 62%) !important;
