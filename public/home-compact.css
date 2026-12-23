@@ -1,4 +1,4 @@
-/* Home layout: original photographs, a compact hero and the four main categories. */
+/* Compact home layout. */
 .dr-home-compact {
   --sample-edge:rgb(201 164 93 / .36);
   --sample-gold:#DFC07A;
@@ -98,49 +98,87 @@
   background:var(--sample-gold);
   vertical-align:middle;
 }
-.dr-home-compact .dr-category-grid { gap:12px; }
-.dr-home-compact .dr-category-card {
-  min-height:106px;
-  aspect-ratio:2.6;
-  align-items:end;
-  border-radius:11px;
+.dr-category-grid {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:clamp(10px,1.2vw,16px);
+}
+.dr-category-card {
+  display:grid;
+  grid-template-rows:auto 1fr;
+  min-inline-size:0;
+  padding:0;
+  overflow:hidden;
   border:1px solid var(--sample-edge);
-  padding:9px 12px;
-  font-size:1.2rem;
+  border-radius:16px;
+  background:var(--lux-surface);
+  color:var(--lux-text);
+  font:inherit;
+  text-align:start;
+  cursor:pointer;
+  transition:border-color .2s ease, box-shadow .2s ease;
 }
-.dr-home-compact .dr-category-card img {
-  inset-inline-start:auto;
-  width:77%;
+.dr-category-photo {
+  display:block;
+  position:relative;
+  overflow:hidden;
+  aspect-ratio:4 / 3;
+  background:var(--lux-card);
+  border-block-end:1px solid rgb(201 164 93 / .22);
+}
+.dr-category-photo img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
   object-position:var(--dr-position,center);
+  transform:scale(calc(var(--dr-scale,1) * var(--dr-category-zoom,1)));
+  transition:transform .3s ease;
 }
-.dr-home-compact .dr-category-card::after {
-  background:linear-gradient(to left,#0B3027 7%,rgb(11 48 39 / .9) 27%,transparent 70%),
-             linear-gradient(to top,rgb(7 42 34 / .72),transparent 47%);
+.dr-category-label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-block-size:48px;
+  padding:8px clamp(10px,1.1vw,15px);
+  font-size:clamp(1rem,1.36vw,1.15rem);
+  font-weight:700;
+  line-height:1.25;
 }
-[dir=ltr] .dr-home-compact .dr-category-card::after {
-  background:linear-gradient(to right,#0B3027 7%,rgb(11 48 39 / .9) 27%,transparent 70%),
-             linear-gradient(to top,rgb(7 42 34 / .72),transparent 47%);
+.dr-category-label::after {
+  content:"";
+  flex:none;
+  inline-size:7px;
+  block-size:7px;
+  margin-inline-end:2px;
+  border-block-start:1.5px solid var(--sample-gold);
+  border-inline-end:1.5px solid var(--sample-gold);
+  transform:rotate(45deg);
 }
-.dr-home-compact .dr-category-card:is(:hover,[aria-pressed=true]) { border-color:var(--sample-gold); }
-.dr-home-compact .dr-category-card svg {
-  width:23px;
-  height:23px;
-  background:rgb(7 42 34 / .78);
+[dir=rtl] .dr-category-label::after { transform:rotate(-45deg); }
+.dr-category-card[aria-pressed=true] {
+  border-color:var(--sample-gold);
+  background:#17473B;
+  color:var(--sample-gold);
 }
-.dr-home-compact .dr-category-other { margin-top:7px; gap:15px; }
-.dr-home-compact .dr-category-other .dr-button {
-  background:transparent;
-  border-color:transparent;
-  border-radius:6px;
-  padding:4px 6px;
-  min-height:38px;
-  font-size:.9rem;
-  color:var(--lux-muted);
-  text-decoration:underline;
-  text-underline-offset:.2em;
+.dr-category-card:focus-visible { outline:2px solid var(--sample-gold); outline-offset:3px; }
+@media (hover:hover) {
+  .dr-category-card:hover {
+    --dr-category-zoom:1.045;
+    border-color:var(--sample-gold);
+    box-shadow:0 8px 22px rgb(0 0 0 / .18);
+  }
 }
-.dr-home-compact .dr-category-other .dr-button:hover,
-.dr-home-compact .dr-category-other .dr-button[aria-pressed=true] { color:var(--sample-gold); }
+@media (max-width:1040px) {
+  .dr-category-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .dr-category-photo { aspect-ratio:3 / 2; }
+}
+@media (max-width:580px) {
+  .dr-category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dr-category-card { border-radius:13px; }
+}
 .dr-home-compact .dr-catalog-card { border-radius:11px; }
 .dr-home-compact .dr-catalog-photo { aspect-ratio:1.48; }
 .dr-home-compact .dr-catalog-body { padding:10px; }
@@ -183,10 +221,10 @@
   .dr-home-compact #home .dr-hero-actions { gap:8px; margin-top:12px; }
   .dr-home-compact .dr-home-section { margin-block:18px 23px; }
   .dr-home-compact #products,.dr-home-compact #product-list { scroll-margin-top:61px; }
-  .dr-home-compact .dr-category-grid { gap:8px; }
-  .dr-home-compact .dr-category-card { min-height:83px; aspect-ratio:2.05; font-size:1.01rem; padding:6px 8px; }
-  .dr-home-compact .dr-category-card svg { width:19px; height:19px; padding:2px; }
-  .dr-home-compact .dr-category-card img { width:86%; object-position:var(--dr-position-mobile,center); }
+  .dr-category-photo img {
+    object-position:var(--dr-position-mobile,center);
+    transform:scale(calc(var(--dr-scale-mobile,1) * var(--dr-category-zoom,1)));
+  }
   .dr-home-compact .dr-best-grid .dr-catalog-card { display:flex; }
   .dr-home-compact .dr-best-grid .dr-catalog-photo { min-height:0; height:auto; aspect-ratio:1.36; }
 
