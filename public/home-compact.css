@@ -19,7 +19,7 @@
   overflow:auto;
   overscroll-behavior:contain;
   border:0;
-  background:radial-gradient(ellipse at 50% 39%,#535639,#3B432B 48%,#283522 100%);
+  background:var(--lux-bg,#072A22);
   color:#FBF3DF;
   font-family:inherit;
   text-align:center;
@@ -363,8 +363,6 @@
   border-radius:999px;
   padding-inline:22px;
 }
-.dr-home-compact .dr-feature-band { margin-block-start:24px; border-block:1px solid var(--sample-edge); }
-.dr-home-compact .dr-feature-band li { padding-block:11px; }
 
 
 @media(max-width:760px) {

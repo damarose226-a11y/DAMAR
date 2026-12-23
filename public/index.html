@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/storefront.css?v=20261223-welcome"><meta name="description" content="حلويات داما روز في مسقط | حلويات شامية وهدايا"><meta property="og:title" content="Dama Rose | حلويات داما روز">
-<link rel="canonical" href="https://www.damarosesweet.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="Dama Rose"><meta property="og:url" content="https://www.damarosesweet.com/"><meta property="og:description" content="حلويات داما روز في مسقط | حلويات شامية وهدايا"><meta property="og:image" content="https://www.damarosesweet.com/logo.png"><link rel="stylesheet" href="/royal-layout.css?v=20261223-home"><link rel="stylesheet" href="/compact-layout.css?v=1"><link rel="stylesheet" href="/home-compact.css?v=7"><script src="/media-runtime.js?v=20261212"></script><script src="/catalog.js?v=20261212" defer></script></head><body class="dr-home dr-home-compact">
+<link rel="canonical" href="https://www.damarosesweet.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="Dama Rose"><meta property="og:url" content="https://www.damarosesweet.com/"><meta property="og:description" content="حلويات داما روز في مسقط | حلويات شامية وهدايا"><meta property="og:image" content="https://www.damarosesweet.com/logo.png"><link rel="stylesheet" href="/royal-layout.css?v=20261223-story"><link rel="stylesheet" href="/compact-layout.css?v=1"><link rel="stylesheet" href="/home-compact.css?v=8"><script src="/media-runtime.js?v=20261212"></script><script src="/catalog.js?v=20261212" defer></script></head><body class="dr-home dr-home-compact">
 <dialog class="dr-welcome" id="drWelcome" lang="ar" dir="rtl" aria-labelledby="drWelcomeTitle" aria-describedby="drWelcomeMessage">
   <div class="dr-welcome-content">
     <img class="dr-welcome-logo" data-dr-logo src="/logo.png" alt="داما روز" fetchpriority="high" decoding="async">
@@ -66,6 +66,7 @@
       </div>
     </div>
   </section>
+  <section id="homeVideoSection" class="dr-home-section dr-container" hidden><div class="dr-section-heading"><div><h2>شاهدوا أجواءنا</h2><p>لقطات من منتجاتنا وتجربتنا اليومية.</p></div></div><video id="homeVideo" controls playsinline preload="none"></video></section>
   <section class="dr-home-section dr-container" id="daily-picks" aria-labelledby="bestTitle">
     <div class="dr-section-heading"><div><h2 id="bestTitle">الأكثر مبيعًا</h2></div><a class="dr-text-link" href="/bestsellers.html">صفحة الأكثر مبيعًا</a></div>
     <div class="dr-catalog-grid dr-best-grid" id="dailyGrid" aria-live="polite"><p class="dr-catalog-empty">جاري تحميل المنتجات…</p></div>
@@ -117,20 +118,21 @@
   <section class="dr-home-section dr-container dr-promo dr-promo-offer" id="offers" aria-labelledby="drOfferTitle" hidden>
     <div class="dr-promo-copy"><p class="dr-kicker">عروض داما روز</p><h2 id="drOfferTitle">العروض</h2><p id="drOfferDetails" hidden></p><a class="dr-button dr-button-gold" href="/offers.html">عرض العروض</a></div><div class="dr-promo-photo"><img id="drOfferPhoto" loading="lazy" decoding="async" alt="" hidden></div>
   </section>
-  <div class="dr-feature-band"><ul class="dr-container">
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 4 5 1-2 5 1 5-5 1-2 4-3-4-5-1 1-5-2-5 5-1z"/><path d="m9 12 2 2 4-4"/></svg><span><b>جودة عالية</b><small>مكونات مختارة بعناية</small></span></li>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v8h14v-8M12 8v12M12 8H8a2.5 2.5 0 1 1 2-4c1 1 2 4 2 4Zm0 0h4a2.5 2.5 0 1 0-2-4c-1 1-2 4-2 4Z"/></svg><span><b>تغليف فاخر</b><small>مناسب للهدايا والمناسبات</small></span></li>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>استلام من المحل</b><small>مسقط، شارع 18 نوفمبر</small></span></li>
-  </ul></div>
-  <section id="homeVideoSection" class="dr-home-section dr-container" hidden><div class="dr-section-heading"><div><h2>شاهدوا أجواءنا</h2><p>لقطات من منتجاتنا وتجربتنا اليومية.</p></div></div><video id="homeVideo" controls playsinline preload="none"></video></section>
-  <section class="dr-container dr-home-story" id="about"><img data-dr-logo src="/logo.png" alt="Dama Rose" loading="lazy"><div><h2>حكاية مذاق... وهوية</h2><p>في داما روز نحافظ على روح الحلويات الشامية الأصيلة ونقدمها بأسلوب عصري راقٍ. نهتم بالتفاصيل من اختيار المكونات وحتى التغليف، لتصل كل قطعة كما يجب أن تكون.</p><a class="dr-button dr-button-quiet" href="/about.html">اعرف المزيد</a><a class="dr-text-link dr-story-order" href="/custom-order.html">تخصيص طلب</a></div></section>
+  <a class="dr-container dr-home-story" id="about" href="/about.html" aria-labelledby="homeStoryTitle">
+    <img data-dr-logo src="/logo.png" alt="Dama Rose" loading="lazy">
+    <div>
+      <h2 id="homeStoryTitle">حكايتنا</h2>
+      <p>في داما روز نحافظ على روح الحلويات الشامية الأصيلة ونقدمها بأسلوب عصري راقٍ. نهتم بالتفاصيل من اختيار المكونات وحتى التغليف، لتصل كل قطعة كما يجب أن تكون.</p>
+      <span class="dr-button dr-button-quiet">اعرف المزيد</span>
+    </div>
+  </a>
 </main>
 <footer class="dr-footer"><div class="dr-footer-inner">
   <section class="dr-footer-brand"><a href="/" aria-label="Dama Rose"><img data-dr-logo src="/logo.png" alt="Dama Rose" loading="lazy"></a><p>حلويات عربية فاخرة بطابع شامي أصيل</p></section>
   <section><h2>روابط سريعة</h2><div class="dr-footer-links"><a href="/#products">المنتجات</a><a href="/menu.html">المنيو</a><a href="/offers.html">العروض</a><a href="/custom-order.html">تخصيص طلب</a></div></section>
   <section><h2>تواصل معنا</h2><p data-dr-address>سلطنة عمان، مسقط، شارع 18 نوفمبر، مقابل مقهى ستاربكس</p><a class="dr-footer-order" data-dr-whatsapp href="https://wa.me/96892415565" target="_blank" rel="noopener">اطلب عبر واتساب</a></section>
 </div><div class="dr-footer-base"><span>© Dama Rose · <span>جميع الحقوق محفوظة.</span></span><div class="dr-footer-social"><a href="/privacy.html">سياسة الخصوصية</a><a href="/terms.html">الشروط والأحكام</a><a href="https://www.instagram.com/damarose_sweets" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/share/14c58AcoTTf/?mibextid=wwXIfr" target="_blank" rel="noopener">Facebook</a><a href="https://maps.app.goo.gl/tUKFcJdi5rJvWuVM9?g_st=ic" target="_blank" rel="noopener">Google Maps</a></div></div></footer>
-<script src="/home.js?v=20261212" defer></script><script src="/lang.js?v=20261212-compact"></script>
+<script src="/home.js?v=20261212" defer></script><script src="/lang.js?v=20261223-story"></script>
 <script src="/navigation.js?v=20261212"></script>
 <script src="/page-backgrounds.js?v=20261212"></script>
 </body></html>

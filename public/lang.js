@@ -33,7 +33,7 @@ const D={
 "تشكيلة من المنتجات التي تحظى بإقبال أكبر من عملائنا.":"A selection of products that are especially popular with our customers.",
 "ستظهر المنتجات الأكثر طلبًا هنا.":"The most requested products will appear here.","عرض خاص":"Special offer","هدايا داما روز":"Dama Rose gifts",
 "بوكسات فاخرة للمناسبات والضيافة، بتنسيق أنيق يليق بالهدية ويترك انطباعًا مميزًا.":"Premium gift boxes for occasions and hospitality, presented with an elegant touch.",
-"عرض العروض ←":"View offers ←","حكاية مذاق... وهوية":"A story of taste and identity","اعرف المزيد ←":"Learn more ←",
+"عرض العروض ←":"View offers ←","حكايتنا":"Our story","اعرف المزيد ←":"Learn more ←",
 "روابط سريعة":"Quick links","تواصل معنا":"Contact us","سلطنة عمان – مسقط – شارع 18 نوفمبر – مقابل ستاربكس":"Oman – Muscat – 18 November Street – opposite Starbucks",
 "جميع الحقوق محفوظة.":"All rights reserved.","العودة للمنتجات":"Back to products","اسم المنتج":"Product name","اختر الحجم":"Choose size","السعر":"Price","الكمية":"Quantity",
 "أضف للسلة":"Add to cart","يتم اختيار الحجم أولًا ثم إضافة المنتج إلى السلة.":"Choose a size first, then add the product to your cart.","تمت إضافة المنتج إلى السلة":"Product added to cart",
