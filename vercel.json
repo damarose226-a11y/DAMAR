@@ -11,5 +11,49 @@
       "source": "/(.*)",
       "destination": "/api/index"
     }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; script-src 'self' 'sha256-13IMuyQ9C9CpF6+G4PPn3oLr753/5ZouACu9m0CDif8=' 'sha256-4B8qnYe+/h4bQJg4thKuOVxRpzqKRuaQ21VKAkWbgvg=' 'sha256-5Pxa77vtDz3LyBBbh2FmeizZGFC06sx4RjYvjRpKEd4=' 'sha256-F3Qv/QlRHG3ByvShxOl/2azIO7lAbE5nBMKmjoBBzwA=' 'sha256-GF60yEk9t5DmfhABw3P+VHcaa+JHF2PXK0z1xQiTjwc=' 'sha256-VbS/lxKAXevz18eT8OAFLAI4ZNis5jHxsxM34Z374ic=' 'sha256-aB/jE4kGURFiw1N7QIOVv2r6NA6mF2TxT47x6ceY7nE=' 'sha256-cZF0Pakoc1B6B2Lw4aQcaQWJ72UaRd7/2L5X5hXTFGA=' 'sha256-cp+VQcC0B0jwAVtzc/OvFFvXEQ3LQZVKqP4kGfDphLk=' 'sha256-mJv1L7km+ujRM3iHARzyonWHF4bnhUuzui53nHfVhnE='; script-src-attr 'none'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://buejocniilfjvrgzwpxg.supabase.co/storage/v1/object/public/dama-rose-media/ https://aofsdqmhvcdeamwepuad.supabase.co/storage/v1/object/public/dama-rose-media/; connect-src 'self' https://buejocniilfjvrgzwpxg.supabase.co/storage/v1/ https://aofsdqmhvcdeamwepuad.supabase.co/storage/v1/; frame-src 'self' about:; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
   ]
 }

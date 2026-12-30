@@ -1,144 +1,218 @@
 require('dotenv').config();
 const express = require('express');
-const path = require('path');
+const path = require('node:path');
+const { isIP } = require('node:net');
+const { headers: deploymentHeaders } = require('./vercel.json');
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const PRODUCTION_ORIGIN = 'https://damar-ebon.vercel.app';
+const PRODUCTION_DATABASE = 'https://buejocniilfjvrgzwpxg.supabase.co';
+const DEFAULT_ORIGINS = 'https://www.damarosesweet.com,https://damarosesweet.com,' + PRODUCTION_ORIGIN;
+const SESSION_COOKIE = '__Host-dr_session';
+const SESSION_MAX_AGE = 8 * 60 * 60 * 1000;
+const SESSION_OPTIONS = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' };
+const NO_STORE = 'private, no-store';
+const MAX_API_BYTES = 8_000_000;
+const smallJson = express.json({ limit: '64kb', inflate: false });
+const adminJson = express.json({ limit: MAX_API_BYTES, inflate: false });
+const API_PATH = /^\/api\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*$/i;
+const SESSION_TOKEN = /^[0-9a-f]{64}$/;
 
-if (!SUPABASE_URL) {
-  console.error('NEXT_PUBLIC_SUPABASE_URL is required');
+function readBackendOrigin(value) {
+  try {
+    const url = new URL(value);
+    if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
+    if (url.protocol === 'https:') return url.origin;
+    if (process.env.NODE_ENV === 'test' && url.protocol === 'http:' && url.hostname === '127.0.0.1') {
+      return url.origin;
+    }
+  } catch {}
+  return null;
 }
-if (!SUPABASE_KEY) {
-  console.error('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required');
+
+const backendOrigin = readBackendOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL);
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const proxySecret = process.env.DAMA_PROXY_SECRET || '';
+const edgeFunction = process.env.DAMA_EDGE_FUNCTION || 'dama-api';
+const testRequested = process.env.DAMA_ISOLATED_TEST === '1';
+const isolatedTest = testRequested && process.env.VERCEL_ENV !== 'production' &&
+  backendOrigin?.endsWith('.supabase.co') && backendOrigin !== PRODUCTION_DATABASE &&
+  backendOrigin === readBackendOrigin(process.env.DAMA_TEST_SUPABASE_URL);
+const readOnlyPreview = process.env.DAMA_READ_ONLY_PREVIEW === '1' ||
+  (process.env.VERCEL_ENV === 'preview' && !isolatedTest);
+const allowedOrigins = new Set((process.env.DAMA_ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(',').map(x => x.trim()));
+
+if (isolatedTest && process.env.VERCEL === '1') {
+  for (const hostname of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) {
+    if (/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.vercel\.app$/i.test(hostname || '')) {
+      allowedOrigins.add('https://' + hostname.toLowerCase());
+    }
+  }
+}
+
+function clientIp(req) {
+  // Vercel supplies the platform header. Other hosts use the actual peer address.
+  const ip = process.env.VERCEL === '1' ? req.get('x-vercel-forwarded-for') : req.socket.remoteAddress;
+  return isIP(ip || '') ? ip : 'unknown';
+}
+
+function sessionCookie(req) {
+  for (const part of String(req.get('cookie') || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === SESSION_COOKIE) {
+      const token = part.slice(i + 1).trim();
+      return SESSION_TOKEN.test(token) ? token : null;
+    }
+  }
+  return null;
+}
+
+function validApiMediaType(type, imageRoute) {
+  if (/^application\/json(?:\s*;|$)/i.test(type)) return true;
+  return imageRoute && /^image\/(?:jpeg|png|webp|gif|avif)(?:\s*;|$)/i.test(type);
+}
+
+async function readResponse(upstream) {
+  if (!upstream.body) return Buffer.alloc(0);
+  const reader = upstream.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return Buffer.concat(chunks, size);
+      size += value.byteLength;
+      if (size > MAX_API_BYTES) {
+        await reader.cancel();
+        throw new Error('upstream_response_too_large');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 const app = express();
-const PRODUCTION_ORIGIN = 'https://damar-ebon.vercel.app';
-const readOnlyPreview = process.env.VERCEL_ENV === 'preview' || process.env.DAMA_READ_ONLY_PREVIEW === '1';
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
-app.use(express.json({ limit: '8mb' }));
 
-app.get(['/box-builder','/box-builder.html'], (_req, res) => res.redirect(308, '/index.html#products'));
-if (readOnlyPreview) app.use((_req, res, next) => { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); next(); });
-
-function functionUrl(req) {
-  return SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/dama-api' + req.originalUrl;
-}
-
-function getCookie(req, name) {
-  const raw = String(req.headers.cookie || '');
-  for (const part of raw.split(';')) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === name) {
-      return decodeURIComponent(part.slice(i + 1).trim());
-    }
+app.use((req, res, next) => {
+  for (const { key, value } of deploymentHeaders[0].headers) res.setHeader(key, value);
+  if (/^\/admin(?:\/|$)/i.test(req.path)) {
+    res.setHeader('Cache-Control', NO_STORE);
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
-  return '';
-}
+  if (readOnlyPreview || isolatedTest) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
+app.get(['/box-builder', '/box-builder.html'], (_req, res) => res.redirect(308, '/index.html#products'));
+
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', NO_STORE);
+  if (!API_PATH.test(req.originalUrl.split('?', 1)[0])) return res.status(404).json({ error: 'not_found' });
+  if (testRequested && !isolatedTest) return res.status(503).json({ error: 'isolated_test_misconfigured' });
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  if (readOnlyPreview) return res.status(403).json({ error: 'read_only_preview' });
+  if (!['POST', 'PUT', 'DELETE'].includes(req.method)) return res.status(405).json({ error: 'method_not_allowed' });
+  if (!allowedOrigins.has(req.get('origin') || '') || req.get('sec-fetch-site') === 'cross-site') {
+    return res.status(403).json({ error: 'invalid_origin' });
+  }
+  // The browser sends JSON content type for bodyless logout and DELETE requests as well.
+  if (!/^application\/json(?:\s*;|$)/i.test(req.get('content-type') || '')) {
+    return res.status(415).json({ error: 'unsupported_media_type' });
+  }
+  const large = /^\/admin\/(?:products(?:\/[^/]+)?|settings|page-background\/[^/]+)$/.test(req.path);
+  return (large ? adminJson : smallJson)(req, res, next);
+});
 
 app.use('/api', async (req, res) => {
-  if (req.method === 'GET' && req.path === '/preview-status') {
-    res.setHeader('Cache-Control', 'no-store');
-    return res.json({ readOnly:readOnlyPreview });
-  }
+  const read = req.method === 'GET' || req.method === 'HEAD';
+  const publicRead = read && (
+    /^\/(?:snapshot|settings|offers|products|health)$/.test(req.path) ||
+    /^\/(?:products|product-image|category-image)\/[a-zA-Z0-9_-]+$/.test(req.path) ||
+    /^\/page-background\/[a-z-]+(?:\/image)?$/.test(req.path)
+  );
+  const imageRoute = /^\/(?:product-image|admin\/product-image|category-image)\//.test(req.path) ||
+    /^\/page-background\/[a-z-]+\/image$/.test(req.path);
+
+  if (read && req.path === '/preview-status') return res.json({ readOnly: readOnlyPreview });
+  if (readOnlyPreview && !publicRead) return res.status(403).json({ error: 'read_only_preview' });
+
+  let url;
+  const headers = { accept: imageRoute ? 'image/*, application/json' : 'application/json' };
   if (readOnlyPreview) {
-    const publicRead = /^\/(?:snapshot|settings|offers|products)$/.test(req.path) ||
-      /^\/(?:products|product-image|category-image)\/[a-zA-Z0-9_-]+$/.test(req.path) ||
-      /^\/page-background\/[a-z-]+(?:\/image)?$/.test(req.path);
-    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-    if (req.method !== 'GET' || !publicRead) return res.status(403).json({ error:'read_only_preview' });
-    try {
-      const url = new URL(req.originalUrl, PRODUCTION_ORIGIN);
-      if (url.origin !== PRODUCTION_ORIGIN) return res.status(400).json({ error:'invalid_path' });
-      const upstream = await fetch(url, { headers:{ accept:'*/*' }, redirect:'error', signal:AbortSignal.timeout(12000) });
-      const body = Buffer.from(await upstream.arrayBuffer());
-      const contentType = upstream.headers.get('content-type');
-      if (contentType) res.setHeader('content-type', contentType);
-      res.setHeader('X-Content-Type-Options','nosniff');
-      return res.status(upstream.status).send(body);
-    } catch (error) {
-      console.error('Preview data proxy error', error.message);
-      return res.status(502).json({ error:'preview_data_unavailable' });
+    url = new URL(req.originalUrl, PRODUCTION_ORIGIN);
+  } else {
+    if (!backendOrigin || !publishableKey || proxySecret.length < 32 ||
+        !['dama-api', 'dama-api-secure'].includes(edgeFunction)) {
+      return res.status(503).json({ error: 'supabase_not_configured' });
+    }
+    url = new URL('/functions/v1/' + edgeFunction + req.originalUrl, backendOrigin);
+    headers.apikey = publishableKey;
+    if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(publishableKey)) headers.authorization = 'Bearer ' + publishableKey;
+    headers['x-dama-proxy-secret'] = proxySecret;
+    headers['x-dama-client-ip'] = clientIp(req);
+    if (!publicRead) {
+      const token = sessionCookie(req);
+      if (token) headers.cookie = 'dr_session=' + token;
     }
   }
-  const noStore = req.path.startsWith('/admin/') || req.path.startsWith('/auth/') ||
-    req.path.startsWith('/setup/') || req.path === '/settings' || req.path === '/snapshot' ||
-    req.path.startsWith('/page-background/');
-  if (noStore) {
-    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-    res.setHeader('Vary', 'Cookie');
-  } else if (req.method === 'GET' && req.path === '/products') {
-    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400');
-  } else if (req.method === 'GET') {
-    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=3600');
-  }
-  if (!SUPABASE_URL || !SUPABASE_KEY) {
-    return res.status(503).json({ error: 'supabase_not_configured' });
-  }
+  if (!read) headers['content-type'] = 'application/json';
 
   try {
-    const headers = {
-      'accept': req.method === 'GET' ? '*/*' : 'application/json',
-      'content-type': 'application/json',
-      'apikey': SUPABASE_KEY,
-      'authorization': 'Bearer ' + SUPABASE_KEY,
-      'x-forwarded-for': String(req.headers['x-forwarded-for'] || req.ip || '')
-    };
-    const sessionToken = getCookie(req, 'dr_session');
-    if (sessionToken) headers.cookie = 'dr_session=' + encodeURIComponent(sessionToken);
+    const upstream = await fetch(url, {
+      method: req.method === 'HEAD' ? 'GET' : req.method,
+      headers,
+      body: read ? undefined : JSON.stringify(req.body || {}),
+      redirect: 'error',
+      signal: AbortSignal.timeout(readOnlyPreview ? 12_000 : 25_000)
+    });
 
-    const options = {
-      method: req.method,
-      headers
-    };
-    if (!['GET', 'HEAD'].includes(req.method)) {
-      options.body = JSON.stringify(req.body || {});
+    const type = upstream.headers.get('content-type') || '';
+    const validType = validApiMediaType(type, imageRoute);
+    if (type && !validType) {
+      await upstream.body?.cancel();
+      return res.status(502).json({ error: 'invalid_upstream_type' });
+    }
+    const body = req.method === 'HEAD' ? undefined : await readResponse(upstream);
+    if (req.method === 'HEAD') await upstream.body?.cancel();
+    if (body?.length && !validType) return res.status(502).json({ error: 'invalid_upstream_type' });
+    if (type) res.setHeader('Content-Type', type);
+
+    if (publicRead && imageRoute && upstream.ok && !readOnlyPreview && !isolatedTest && type.startsWith('image/')) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+    }
+    if (!readOnlyPreview && req.method === 'POST' && req.path === '/auth/login' && upstream.ok) {
+      const token = upstream.headers.get('x-dama-session') || '';
+      if (SESSION_TOKEN.test(token)) {
+        res.cookie(SESSION_COOKIE, token, { ...SESSION_OPTIONS, maxAge: SESSION_MAX_AGE });
+        res.clearCookie('dr_session', SESSION_OPTIONS);
+      }
+    }
+    if (!readOnlyPreview && req.method === 'POST' && upstream.ok &&
+        ['/auth/logout', '/auth/reset-password', '/auth/mfa/confirm'].includes(req.path) &&
+        upstream.headers.get('x-dama-clear-session') === '1') {
+      res.clearCookie(SESSION_COOKIE, SESSION_OPTIONS);
+      res.clearCookie('dr_session', SESSION_OPTIONS);
     }
 
-    const upstream = await fetch(functionUrl(req), options);
-    const body = Buffer.from(await upstream.arrayBuffer());
-
-    const contentType = upstream.headers.get('content-type');
-    if (contentType) res.setHeader('content-type', contentType);
-    if (req.method === 'GET' && /^\/page-background\/[a-z-]+\/image$/.test(req.path) &&
-        upstream.ok && /^image\/(?:jpeg|png|webp)$/.test(contentType || '')) {
-      res.setHeader('Cache-Control', upstream.headers.get('cache-control') || 'no-store');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.removeHeader('Vary');
-    }
-
-    const newSession = upstream.headers.get('x-dama-session');
-    if (newSession) {
-      res.cookie('dr_session', newSession, {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-        path: '/'
-      });
-    }
-
-    if (upstream.headers.get('x-dama-clear-session') === '1') {
-      res.clearCookie('dr_session', {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'lax',
-        path: '/'
-      });
-    }
-
-    res.status(upstream.status).send(body);
+    return res.status(upstream.status).send(body);
   } catch (error) {
-    console.error('Supabase proxy error', error);
-    res.status(502).json({ error: 'backend_unavailable' });
+    console.error('Dama API request failed', error.name);
+    return res.status(502).json({ error: 'backend_unavailable' });
   }
 });
 
-app.use(express.static(path.join(__dirname, 'public'), {
-  extensions: ['html'],
-  index: 'index.html'
-}));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], index: 'index.html' }));
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'body_too_large' });
+  if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'invalid_json' });
+  if (error.status >= 400 && error.status < 500) return res.status(error.status).json({ error: 'invalid_request' });
+  console.error('Dama request processing failed', error.name);
+  return res.status(500).json({ error: 'server_error' });
+});
 
 if (require.main === module) {
   app.listen(process.env.PORT || 3000, () => console.log('Dama Rose server ready'));

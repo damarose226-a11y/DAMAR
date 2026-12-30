@@ -41,7 +41,102 @@ const photos=new Map(Array.isArray(cached)?cached.map(p=>[String(p.id),p]):[]);
 function save(){localStorage.setItem('damaRoseCart',JSON.stringify(cart));render()}function units(){return cart.reduce((s,i)=>s+(Number(i.quantity)||0),0)}function total(){return cart.reduce((s,i)=>s+(Number(i.price)||0)*(Number(i.quantity)||0),0)}function changeQty(key,d){const i=cart.find(x=>x.key===key);if(!i)return;i.quantity=Math.max(1,(Number(i.quantity)||1)+d);save()}function removeItem(key){cart=cart.filter(i=>i.key!==key);save()}
 function cleanWhats(v){const n=String(v||'').replace(/\D/g,'');return n.length===8?'968'+n:n}
 let drCheckoutDraft={};const drCheckoutIds=['customerName','customerPhone','orderMethod','orderTime','deliveryAddress','orderNotes'];function captureCheckout(){for(const id of drCheckoutIds){const e=document.getElementById(id);if(e)drCheckoutDraft[id]=e.value}}function restoreCheckout(){for(const id of drCheckoutIds){const e=document.getElementById(id);if(e&&drCheckoutDraft[id]!==undefined)e.value=drCheckoutDraft[id]}const method=document.getElementById('orderMethod'),address=document.getElementById('deliveryAddress'),field=document.getElementById('deliveryField'),time=document.getElementById('orderTime');if(!method)return;const update=()=>{field.hidden=method.value!=='delivery';address.required=method.value==='delivery'};method.addEventListener('change',update);update();const now=new Date();time.min=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16)}
-function sendWhatsApp(){if(!cart.length)return;captureCheckout();const en=localStorage.getItem('dr_lang')==='en',t=(a,b)=>en?b:a,name=(drCheckoutDraft.customerName||'').trim(),phone=(drCheckoutDraft.customerPhone||'').trim(),method=drCheckoutDraft.orderMethod||'pickup',address=(drCheckoutDraft.deliveryAddress||'').trim(),time=drCheckoutDraft.orderTime||'',notes=(drCheckoutDraft.orderNotes||'').trim(),err=document.getElementById('customerError');function invalid(message){err.textContent=message;err.style.display='block'}if(!name||phone.replace(/\D/g,'').length<8)return invalid(t('يرجى إدخال الاسم ورقم هاتف صحيح.','Enter your name and a valid phone number.'));if(method==='delivery'&&!address)return invalid(t('يرجى إدخال عنوان التوصيل.','Enter your delivery address.'));if(time&&(!Number.isFinite(new Date(time).getTime())||new Date(time).getTime()<Date.now()))return invalid(t('اختر موعداً مستقبلياً.','Choose a future time.'));err.style.display='none';const num=cleanWhats(settings.whatsapp);if(!/^\d{8,15}$/.test(num)){document.getElementById('notice').style.display='block';return}const lines=[t('طلب جديد من Dama Rose','New Dama Rose order'),'',t('اسم العميل: ','Customer: ')+name,t('رقم الهاتف: ','Phone: ')+phone,t('طريقة الاستلام: ','Order method: ')+(method==='delivery'?t('طلب توصيل (بانتظار التأكيد)','Delivery request (pending confirmation)'):t('استلام من المحل','Pickup'))];if(method==='delivery')lines.push(t('العنوان: ','Address: ')+address);if(time)lines.push(t('الموعد المطلوب: ','Requested time: ')+new Intl.DateTimeFormat(en?'en-OM':'ar-OM',{dateStyle:'medium',timeStyle:'short'}).format(new Date(time)));if(notes)lines.push(t('الملاحظات: ','Notes: ')+notes);lines.push('');cart.forEach((i,n)=>lines.push((n+1)+'. '+(en&&i.nameEn?i.nameEn:i.name)+' — '+i.option+' × '+i.quantity+' — '+money(i.price*i.quantity)));lines.push('',t('إجمالي المنتجات: ','Product subtotal: ')+money(total()),t('يرجى تأكيد التوفر والموعد والسعر النهائي وأي رسوم توصيل.','Please confirm availability, timing, final price and any delivery fees.'));window.open('https://wa.me/'+num+'?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener')}
+let checkoutPending = false;
+const quoteSelection = () => cart.map(({ productId, option, quantity }) => ({ productId, option, quantity }));
+
+async function sendWhatsApp() {
+  if (!cart.length || checkoutPending) return;
+  captureCheckout();
+  const en = localStorage.getItem('dr_lang') === 'en';
+  const t = (ar, english) => en ? english : ar;
+  const name = (drCheckoutDraft.customerName || '').trim();
+  const phone = (drCheckoutDraft.customerPhone || '').trim();
+  const method = drCheckoutDraft.orderMethod || 'pickup';
+  const address = (drCheckoutDraft.deliveryAddress || '').trim();
+  const time = drCheckoutDraft.orderTime || '';
+  const notes = (drCheckoutDraft.orderNotes || '').trim();
+  const error = document.getElementById('customerError');
+
+  function invalid(message) {
+    error.textContent = message;
+    error.style.display = 'block';
+  }
+
+  if (!name || phone.replace(/\D/g, '').length < 8) {
+    return invalid(t('يرجى إدخال الاسم ورقم هاتف صحيح.', 'Enter your name and a valid phone number.'));
+  }
+  if (method === 'delivery' && !address) {
+    return invalid(t('يرجى إدخال عنوان التوصيل.', 'Enter your delivery address.'));
+  }
+  if (time && (!Number.isFinite(new Date(time).getTime()) || new Date(time).getTime() < Date.now())) {
+    return invalid(t('اختر موعداً مستقبلياً.', 'Choose a future time.'));
+  }
+
+  const num = cleanWhats(settings.whatsapp);
+  if (!/^\d{8,15}$/.test(num)) {
+    document.getElementById('notice').style.display = 'block';
+    return;
+  }
+
+  const items = quoteSelection();
+  const checkoutBody = JSON.stringify({ items });
+  error.style.display = 'none';
+  checkoutPending = true;
+  let quote;
+  try {
+    const response = await fetch('/api/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: checkoutBody,
+    });
+    if (!response.ok) throw Error('quote_failed');
+    quote = await response.json();
+    if (!Array.isArray(quote.items) || quote.items.length !== items.length ||
+        !Number.isSafeInteger(quote.totalBaisa) || typeof quote.reference !== 'string') {
+      throw Error('invalid_quote');
+    }
+  } catch {
+    return invalid(t('تعذر تأكيد الأسعار. حدّث السلة وحاول مجدداً.', 'Could not verify prices. Refresh the cart and try again.'));
+  } finally {
+    checkoutPending = false;
+  }
+
+  if (JSON.stringify({ items: quoteSelection() }) !== checkoutBody) {
+    return invalid(t('تغيّرت السلة. راجع محتواها وأعد المحاولة.', 'Your cart changed. Review it and try again.'));
+  }
+  const changed = quote.items.some((item, index) => item.price !== Number(cart[index].price));
+  if (changed && !confirm(t('تم تحديث الأسعار. إجمالي الطلب الآن: ', 'Prices updated. New subtotal: ') + money(quote.totalBaisa / 1000))) return;
+
+  const lines = [
+    t('طلب جديد من Dama Rose', 'New Dama Rose order'), '',
+    t('اسم العميل: ', 'Customer: ') + name,
+    t('رقم الهاتف: ', 'Phone: ') + phone,
+    t('طريقة الاستلام: ', 'Order method: ') + (method === 'delivery'
+      ? t('طلب توصيل (بانتظار التأكيد)', 'Delivery request (pending confirmation)')
+      : t('استلام من المحل', 'Pickup')),
+  ];
+  if (method === 'delivery') lines.push(t('العنوان: ', 'Address: ') + address);
+  if (time) {
+    const formatted = new Intl.DateTimeFormat(en ? 'en-OM' : 'ar-OM', {
+      dateStyle: 'medium', timeStyle: 'short',
+    }).format(new Date(time));
+    lines.push(t('الموعد المطلوب: ', 'Requested time: ') + formatted);
+  }
+  if (notes) lines.push(t('الملاحظات: ', 'Notes: ') + notes);
+  lines.push('');
+  quote.items.forEach((item, index) => {
+    const productName = en && item.nameEn ? item.nameEn : item.name;
+    lines.push((index + 1) + '. ' + productName + ' — ' + item.option + ' × ' +
+      item.quantity + ' — ' + money(item.price * item.quantity));
+  });
+  lines.push(
+    '',
+    t('إجمالي المنتجات: ', 'Product subtotal: ') + money(quote.totalBaisa / 1000),
+    t('مرجع السعر: ', 'Quote reference: ') + quote.reference,
+    t('يرجى تأكيد التوفر والموعد والسعر النهائي وأي رسوم توصيل.', 'Please confirm availability, timing, final price and any delivery fees.'),
+  );
+  location.assign('https://wa.me/' + num + '?text=' + encodeURIComponent(lines.join('\n')));
+}
 const html = value => String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function cartPictures(){
   content.querySelectorAll('[data-dr-cart-photo]').forEach(img=>{
@@ -54,8 +149,12 @@ function render(){
   captureCheckout();badge.textContent=units();
   if(!cart.length){content.innerHTML='<div class="empty"><div class="icon" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 4h2l2 11h12l2-8H6"/><circle cx="9" cy="19" r="1"/><circle cx="18" cy="19" r="1"/></svg></div><h2>السلة فارغة</h2><p>لم تضف أي منتجات إلى طلبك بعد.</p><a class="shop" href="index.html#products">تصفح المنتجات</a></div>';return}
   const rows=cart.map((i,index)=>'<div class="item" data-cart-index="'+index+'"><span class="dr-cart-item-frame"><img class="dr-cart-item-photo" data-dr-cart-photo="'+html(i.productId)+'" loading="lazy" alt="" hidden></span><div><div class="name">'+html((isEnglish&&i.nameEn&&i.nameEn!=='*')?i.nameEn:i.name)+'</div><div class="option">'+html(i.option)+'</div><div class="controls"><button class="qbtn" type="button" data-cart-action="add" aria-label="'+(isEnglish?'Increase quantity':'زيادة الكمية')+'">+</button><span class="qnum">'+html(i.quantity)+'</span><button class="qbtn" type="button" data-cart-action="subtract" aria-label="'+(isEnglish?'Decrease quantity':'تقليل الكمية')+'">−</button><button class="remove" type="button" data-cart-action="remove">حذف</button></div></div><div class="money"><div class="unit">'+money(i.price)+' / <span>الوحدة</span></div><div class="lineprice">'+money(i.price*i.quantity)+'</div></div></div>').join('');
-  content.innerHTML='<div class="items">'+rows+'</div><div class="summary"><div class="sumrow"><span>إجمالي المنتجات</span><strong class="total">'+money(total())+'</strong></div><p class="dr-cart-vat">الأسعار لا تشمل ضريبة القيمة المضافة</p><div class="customer"><div class="customer-title">بيانات العميل</div><div class="field"><label for="customerName">الاسم</label><input id="customerName" type="text" autocomplete="name" placeholder="اكتب اسمك" required></div><div class="field"><label for="customerPhone">رقم الهاتف</label><input id="customerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="مثال: 91234567" required></div><div class="field"><label for="orderMethod">طريقة الاستلام</label><select id="orderMethod"><option value="pickup">استلام من المحل</option><option value="delivery">طلب توصيل (بالتأكيد من المحل)</option></select></div><div class="field"><label for="orderTime">موعد الاستلام أو التوصيل (اختياري)</label><input type="datetime-local" id="orderTime"></div><div class="field" id="deliveryField" hidden><label for="deliveryAddress">عنوان التوصيل</label><textarea id="deliveryAddress" rows="2" maxlength="250" placeholder="المنطقة والعنوان"></textarea></div><div class="field"><label for="orderNotes">ملاحظات الطلب</label><textarea id="orderNotes" rows="2" maxlength="250"></textarea></div><p class="dr-checkout-note">الطلب والتوصيل وموعد التجهيز والسعر النهائي تخضع لتأكيد المحل عبر واتساب.</p><div class="customer-error" id="customerError">يرجى إدخال الاسم ورقم الهاتف لإكمال الطلب.</div></div><button class="whatsapp" onclick="sendWhatsApp()">إرسال الطلب عبر واتساب</button><p class="dr-checkout-terms"><span class="ar-only">بمتابعة الطلب، أوافق على <a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> و<a href="/terms.html" target="_blank" rel="noopener">الشروط والأحكام</a>.</span><span class="en-only" lang="en">By continuing, I agree to the <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a> and <a href="/terms.html" target="_blank" rel="noopener">terms and conditions</a>.</span></p><div class="notice" id="notice">رقم واتساب غير مضبوط بعد.</div><a class="continue" href="index.html#products">+ إضافة منتجات أخرى</a></div>';restoreCheckout();cartPictures()}
+  content.innerHTML='<div class="items">'+rows+'</div><div class="summary"><div class="sumrow"><span>إجمالي المنتجات</span><strong class="total">'+money(total())+'</strong></div><p class="dr-cart-vat">الأسعار لا تشمل ضريبة القيمة المضافة</p><div class="customer"><div class="customer-title">بيانات العميل</div><div class="field"><label for="customerName">الاسم</label><input id="customerName" type="text" autocomplete="name" placeholder="اكتب اسمك" required></div><div class="field"><label for="customerPhone">رقم الهاتف</label><input id="customerPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="مثال: 91234567" required></div><div class="field"><label for="orderMethod">طريقة الاستلام</label><select id="orderMethod"><option value="pickup">استلام من المحل</option><option value="delivery">طلب توصيل (بالتأكيد من المحل)</option></select></div><div class="field"><label for="orderTime">موعد الاستلام أو التوصيل (اختياري)</label><input type="datetime-local" id="orderTime"></div><div class="field" id="deliveryField" hidden><label for="deliveryAddress">عنوان التوصيل</label><textarea id="deliveryAddress" rows="2" maxlength="250" placeholder="المنطقة والعنوان"></textarea></div><div class="field"><label for="orderNotes">ملاحظات الطلب</label><textarea id="orderNotes" rows="2" maxlength="250"></textarea></div><p class="dr-checkout-note">الطلب والتوصيل وموعد التجهيز والسعر النهائي تخضع لتأكيد المحل عبر واتساب.</p><div class="customer-error" id="customerError">يرجى إدخال الاسم ورقم الهاتف لإكمال الطلب.</div></div><button class="whatsapp" type="button" data-cart-checkout>إرسال الطلب عبر واتساب</button><p class="dr-checkout-terms"><span class="ar-only">بمتابعة الطلب، أوافق على <a href="/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> و<a href="/terms.html" target="_blank" rel="noopener">الشروط والأحكام</a>.</span><span class="en-only" lang="en">By continuing, I agree to the <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a> and <a href="/terms.html" target="_blank" rel="noopener">terms and conditions</a>.</span></p><div class="notice" id="notice">رقم واتساب غير مضبوط بعد.</div><a class="continue" href="index.html#products">+ إضافة منتجات أخرى</a></div>';restoreCheckout();cartPictures()}
 content.addEventListener('click',event=>{
+  if (event.target.closest('[data-cart-checkout]')) {
+    sendWhatsApp();
+    return;
+  }
   const button=event.target.closest('[data-cart-action]');
   if(!button)return;
   const index=Number(button.closest('[data-cart-index]').dataset.cartIndex);
