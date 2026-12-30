@@ -11,6 +11,7 @@ const SESSION_COOKIE = '__Host-dr_session';
 const SESSION_MAX_AGE = 8 * 60 * 60 * 1000;
 const SESSION_OPTIONS = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' };
 const NO_STORE = 'private, no-store';
+const adminPath = process.env.DAMA_ADMIN_PATH || '/admin';
 const MAX_API_BYTES = 8_000_000;
 const smallJson = express.json({ limit: '64kb', inflate: false });
 const adminJson = express.json({ limit: MAX_API_BYTES, inflate: false });
@@ -97,11 +98,6 @@ app.disable('x-powered-by');
 
 app.use((req, res, next) => {
   for (const { key, value } of deploymentHeaders[0].headers) res.setHeader(key, value);
-  if (/^\/admin(?:\/|$)/i.test(req.path)) {
-    res.setHeader('Cache-Control', NO_STORE);
-    res.setHeader('Referrer-Policy', 'same-origin');
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  }
   if (readOnlyPreview || isolatedTest) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
@@ -204,7 +200,21 @@ app.use('/api', async (req, res) => {
   }
 });
 
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], index: 'index.html' }));
+const staticOptions = { extensions: ['html'], index: 'index.html' };
+if (/^\/(?:admin|[0-9]+)$/.test(adminPath)) {
+  const serveAdmin = express.static(path.join(__dirname, 'admin'), staticOptions);
+  app.use(adminPath, (req, res, next) => {
+    res.setHeader('Cache-Control', NO_STORE);
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    const pathname = req.originalUrl.split('?', 1)[0];
+    if ((req.method === 'GET' || req.method === 'HEAD') && pathname === req.baseUrl) {
+      return res.redirect(308, req.baseUrl + '/' + req.originalUrl.slice(pathname.length));
+    }
+    return serveAdmin(req, res, next);
+  });
+}
+app.use(express.static(path.join(__dirname, 'public'), staticOptions));
 app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.type === 'entity.too.large') return res.status(413).json({ error: 'body_too_large' });

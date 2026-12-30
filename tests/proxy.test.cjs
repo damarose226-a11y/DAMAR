@@ -16,12 +16,28 @@ test('Express proxy enforces browser policy, session boundaries and accepted API
  });
  await new Promise(r=>upstream.listen(0,'127.0.0.1',r));
  process.env.NODE_ENV='test';process.env.NEXT_PUBLIC_SUPABASE_URL='http://127.0.0.1:'+upstream.address().port;process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='fake-public';process.env.DAMA_PROXY_SECRET='fixture-secret-not-for-production-1234567890';process.env.DAMA_ALLOWED_ORIGINS='http://fixture.local';delete process.env.VERCEL_ENV;delete process.env.DAMA_READ_ONLY_PREVIEW;
+ const adminPath = '/21850463';
+ process.env.DAMA_ADMIN_PATH = adminPath;
  const app=require('../server.js');const web=app.listen(0,'127.0.0.1');await new Promise(r=>web.on('listening',r));const origin='http://127.0.0.1:'+web.address().port;
  try{
  let r=await fetch(origin+'/');assert.equal(r.status,200);assert.equal(r.headers.get('x-content-type-options'),'nosniff');assert.equal(r.headers.get('x-frame-options'),'SAMEORIGIN');
  const scriptPolicy = r.headers.get('content-security-policy').split('; ').find(rule => rule.startsWith('script-src '));
  assert.match(scriptPolicy, /sha256-/);
  assert.doesNotMatch(scriptPolicy, /unsafe-inline|unsafe-eval/);
+ r = await fetch(origin + adminPath + '?test=1', { redirect: 'manual' });
+ assert.equal(r.status, 308);
+ assert.equal(r.headers.get('location'), adminPath + '/?test=1');
+ r = await fetch(origin + adminPath + '/');
+ assert.equal(r.status, 200);
+ assert.match(r.headers.get('cache-control'), /private, no-store/);
+ assert.match(r.headers.get('x-robots-tag'), /noindex/);
+ assert.equal(r.headers.get('referrer-policy'), 'same-origin');
+ assert.match(await r.text(), /\.\/admin-theme\.css/);
+ assert.equal((await fetch(origin + adminPath + '/admin-theme.css')).status, 200);
+ assert.equal((await fetch(origin + adminPath + '/reset')).status, 200);
+ for (const oldPath of ['/admin', '/admin/', '/admin/index.html', '/admin/reset.html']) {
+   assert.equal((await fetch(origin + oldPath, { redirect: 'manual' })).status, 404);
+ }
  const headers = { 'content-type': 'application/json', origin: 'http://fixture.local' };
  r=await fetch(origin+'/api/auth/login',{method:'POST',headers:{...headers,origin:'http://unrelated.invalid'},body:'{}'});assert.equal(r.status,403);assert.equal(calls.length,0);
  r=await fetch(origin+'/api/auth/login',{method:'POST',headers:{...headers,'content-type':'text/plain'},body:'{}'});assert.equal(r.status,415);
@@ -35,7 +51,7 @@ test('Express proxy enforces browser policy, session boundaries and accepted API
  assert.equal(r.status,502);
  assert.match(r.headers.get('cache-control'),/no-store/);
  assert.equal((await r.json()).error,'invalid_upstream_type');
- }finally{web.close();upstream.close()}
+ }finally{delete process.env.DAMA_ADMIN_PATH;web.close();upstream.close()}
 });
 
 test('only a positively isolated Vercel deployment gets its exact preview origin',async()=>{

@@ -3,7 +3,7 @@ const { readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const publicDirectory = path.join(root, 'public');
+const htmlDirectories = ['public', 'admin'].map(dir => path.join(root, dir));
 const configPath = path.join(root, 'vercel.json');
 const storageOrigins = [
   'https://buejocniilfjvrgzwpxg.supabase.co',
@@ -12,13 +12,15 @@ const storageOrigins = [
 
 function scriptHashes() {
   const hashes = new Set();
-  for (const file of readdirSync(publicDirectory, { recursive: true })) {
-    if (!file.endsWith('.html')) continue;
-    // HTML normalizes newlines before parsing static script elements.
-    const html = readFileSync(path.join(publicDirectory, file), 'utf8').replace(/\r\n?/g, '\n');
-    for (const [, attributes, script] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-      if (/(?:^|\s)src\s*=/i.test(attributes) || !script.trim()) continue;
-      hashes.add("'sha256-" + createHash('sha256').update(script).digest('base64') + "'");
+  for (const directory of htmlDirectories) {
+    for (const file of readdirSync(directory, { recursive: true })) {
+      if (!file.endsWith('.html')) continue;
+      // HTML normalizes newlines before parsing static script elements.
+      const html = readFileSync(path.join(directory, file), 'utf8').replace(/\r\n?/g, '\n');
+      for (const [, attributes, script] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+        if (/(?:^|\s)src\s*=/i.test(attributes) || !script.trim()) continue;
+        hashes.add("'sha256-" + createHash('sha256').update(script).digest('base64') + "'");
+      }
     }
   }
   return [...hashes].sort();

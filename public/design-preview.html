@@ -18,8 +18,8 @@
   <div class="tabs" aria-label="خيارات المعاينة">
     <button type="button" data-view="desktop" aria-pressed="true">المتجر · كمبيوتر</button>
     <button type="button" data-view="mobile" aria-pressed="false">المتجر · جوال</button>
-    <button type="button" data-view="admin" aria-pressed="false">الإدارة · كمبيوتر</button>
-    <button type="button" data-view="admin-mobile" aria-pressed="false">الإدارة · جوال</button>
+    <button type="button" data-view="admin" aria-pressed="false" hidden>الإدارة · كمبيوتر</button>
+    <button type="button" data-view="admin-mobile" aria-pressed="false" hidden>الإدارة · جوال</button>
   </div>
   <div class="view-caption"><div><h2 id="viewTitle">المتجر على الكمبيوتر</h2><p id="viewMessage">تصفّح المنتجات وصفحات الموقع.</p></div><a id="viewLink" class="view-link" href="/" target="_blank" rel="noopener">فتح في صفحة مستقلة</a></div>
   <div class="stage"><iframe id="designFrame" title="معاينة داما روز" src="/"></iframe></div>
@@ -43,7 +43,14 @@ function showView(key) {
 }
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
 const requestedView = new URLSearchParams(location.search).get('view');
-showView(Object.hasOwn(views,requestedView) ? requestedView : matchMedia('(max-width:760px)').matches ? 'mobile' : 'desktop');
+const isAdminView = requestedView === 'admin' || requestedView === 'admin-mobile';
+const storeView = matchMedia('(max-width:760px)').matches ? 'mobile' : 'desktop';
+showView(!isAdminView && Object.hasOwn(views, requestedView) ? requestedView : storeView);
+fetch('/api/preview-status').then(async response => {
+  if (!response.ok || (await response.json()).readOnly !== true) return;
+  for (const button of document.querySelectorAll('[data-view^="admin"]')) button.hidden = false;
+  if (isAdminView) showView(requestedView);
+}).catch(() => {});
 </script>
 </body>
 </html>

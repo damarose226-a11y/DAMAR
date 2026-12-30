@@ -31,7 +31,7 @@
 #bgStatus[data-error] { color:#FFB6A4 }
 @media(max-width:1000px) { .bg-editor { grid-template-columns:1fr } .bg-frame-wrap { height:500px } }
 </style>
-<link rel="stylesheet" href="/admin/admin-theme.css?v=20261212-compact">
+<link rel="stylesheet" href="./admin-theme.css?v=20261212-compact">
 </head>
 <body class="compact-admin">
 <dialog id="securityDialog"><form method="dialog" class="panel">
@@ -523,7 +523,7 @@ mfaConfirm.onclick=async()=>{mfaConfirm.disabled=true;try{const r=await api('/ap
 verifyQuote.onclick=async()=>{verifyQuote.disabled=true;try{const q=await api('/api/admin/quote/verify',{method:'POST',body:JSON.stringify({reference:quoteRef.value.trim()})});quoteResult.textContent=q.items.map(x=>x.name+' — '+x.option+' × '+x.quantity+' — '+(x.price*x.quantity).toFixed(3)+' ر.ع').join('\n')+'\nالإجمالي: '+(q.total_baisa/1000).toFixed(3)+' ر.ع';}catch{quoteResult.textContent='المرجع غير صالح أو انتهت صلاحيته.';}finally{verifyQuote.disabled=false}};
 init();
 </script>
-<script src="/admin/catalog-insights.js?v=20261212"></script>
-<script src="/admin/media-manager.js?v=20261212"></script>
-<script src="/admin/page-backgrounds.js?v=20261223"></script>
+<script src="./catalog-insights.js?v=20261212"></script>
+<script src="./media-manager.js?v=20261212"></script>
+<script src="./page-backgrounds.js?v=20261223"></script>
 </body></html>
