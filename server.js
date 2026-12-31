@@ -179,7 +179,7 @@ app.use('/api', async (req, res) => {
     if (publicRead && imageRoute && upstream.ok && !readOnlyPreview && !isolatedTest && type.startsWith('image/')) {
       res.setHeader('Cache-Control', 'public, max-age=300');
     }
-    if (!readOnlyPreview && req.method === 'POST' && req.path === '/auth/login' && upstream.ok) {
+    if (!readOnlyPreview && req.method === 'POST' && ['/auth/login', '/auth/email-code'].includes(req.path) && upstream.ok) {
       const token = upstream.headers.get('x-dama-session') || '';
       if (SESSION_TOKEN.test(token)) {
         res.cookie(SESSION_COOKIE, token, { ...SESSION_OPTIONS, maxAge: SESSION_MAX_AGE });

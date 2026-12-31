@@ -11,6 +11,7 @@ test('Express proxy enforces browser policy, session boundaries and accepted API
    }
    res.setHeader('content-type','application/json');
    if(req.url.endsWith('/auth/login'))res.setHeader('x-dama-session',token);
+   if(req.url.endsWith('/auth/email-code'))res.setHeader('x-dama-session',token);
    if(req.url.endsWith('/auth/logout'))res.setHeader('x-dama-clear-session','1');
    res.end(JSON.stringify({ok:true}));
  });
@@ -43,6 +44,9 @@ test('Express proxy enforces browser policy, session boundaries and accepted API
  r=await fetch(origin+'/api/auth/login',{method:'POST',headers:{...headers,'content-type':'text/plain'},body:'{}'});assert.equal(r.status,415);
  r=await fetch(origin+'/api/auth/login',{method:'POST',headers,body:JSON.stringify({username:'x'.repeat(65_536)})});assert.equal(r.status,413);
  r=await fetch(origin+'/api/auth/login',{method:'POST',headers,body:'{}'});assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/^__Host-dr_session=[a-f0-9]{64};.*HttpOnly; Secure; SameSite=Lax/);assert.match(r.headers.get('cache-control'),/no-store/);assert.equal(calls[0].secret,process.env.DAMA_PROXY_SECRET);
+ r=await fetch(origin+'/api/auth/email-code',{method:'POST',headers,body:'{}'});
+ assert.equal(r.status,200);
+ assert.match(r.headers.get('set-cookie'),/^__Host-dr_session=[a-f0-9]{64};.*HttpOnly; Secure; SameSite=Lax/);
  const cookie = '__Host-dr_session=' + token;
  r=await fetch(origin+'/api/products',{headers:{cookie}});assert.equal(r.status,200);assert.equal(calls.at(-1).cookie,undefined);
  r=await fetch(origin+'/api/auth/logout',{method:'POST',headers:{...headers,cookie}});assert.equal(r.status,200);assert.equal(calls.at(-1).cookie,'dr_session='+token);assert.match(r.headers.get('set-cookie'),/^__Host-dr_session=;/);

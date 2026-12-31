@@ -50,9 +50,10 @@
 <div class="field"><label for="loginUser">اسم المستخدم</label><input id="loginUser" autocomplete="username" required></div>
 <div class="field"><label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" autocomplete="current-password" required></div>
 <div class="field hidden" id="otpField"><label for="loginOtp">رمز Authenticator أو رمز الاسترداد</label><input id="loginOtp" autocomplete="one-time-code" maxlength="26"></div>
+<div class="field hidden" id="emailOtpField"><label for="loginEmailOtp">رمز التحقق من البريد</label><input id="loginEmailOtp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></div>
 <div class="field hidden" id="setupTokenField"><label for="setupToken">رمز التهيئة لمرة واحدة</label><input id="setupToken" autocomplete="one-time-code"></div>
 <p id="loginError" role="status" aria-live="polite"></p>
-<button class="btn gold login-submit" id="loginBtn" type="submit">تسجيل الدخول</button><a id="openAdminPreview" class="btn ghost hidden" href="?mediaPreview=1">فتح معاينة اللوحة</a></form>
+<button class="btn gold login-submit" id="loginBtn" type="submit">تسجيل الدخول</button><button class="btn ghost hidden" id="restartLogin" type="button">العودة لتسجيل الدخول</button><a id="openAdminPreview" class="btn ghost hidden" href="?mediaPreview=1">فتح معاينة اللوحة</a></form>
 </section>
 
 <div id="appView" class="app hidden">
@@ -257,6 +258,7 @@ const $=id=>document.getElementById(id);
 const PERMS={product_add:'إضافة المنتجات',product_edit:'تعديل المنتجات',product_delete:'حذف المنتجات',offer_manage:'إدارة العروض',picks_manage:'إدارة الأكثر مبيعًا',settings_manage:'تعديل إعدادات الموقع'};
 let me=null,products=[],offers=[],managers=[],settings={},menuData=[],needsSetup=false,previewSnapshot=null;
 let mediaPreviewMode=false,isolated=false;
+let emailChallenge='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(url,opt={}){if(isolated&&((opt.method||'GET')!=='GET'||/^\/api\/(admin|auth|setup)\//.test(url)))throw new Error('read_only_preview');const r=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',...(opt.headers||{})},...opt});let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.error||'request_failed');e.status=r.status;throw e}return d}
 function can(p){return me?.role==='owner'||me?.permissions?.includes(p)}
@@ -293,6 +295,24 @@ async function init(){
   }catch{}
   try{me=await api('/api/auth/me');await showApp()}catch{}
 }
+function setEmailChallenge(challenge) {
+  emailChallenge=challenge;
+  const verifying=Boolean(challenge);
+  for (const input of [loginUser,loginPass]) {
+    input.disabled=verifying;
+    input.closest('.field').classList.toggle('hidden',verifying);
+  }
+  loginOtp.value='';
+  otpField.classList.add('hidden');
+  loginEmailOtp.value='';
+  loginEmailOtp.disabled=!verifying;
+  loginEmailOtp.required=verifying;
+  emailOtpField.classList.toggle('hidden',!verifying);
+  restartLogin.classList.toggle('hidden',!verifying);
+  loginBtn.textContent=verifying?'تحقّق من الرمز':'تسجيل الدخول';
+  if (verifying) loginEmailOtp.focus();
+}
+
 async function login(){
   if(isolated)return;
   loginError.textContent='';loginBtn.disabled=true;
@@ -307,10 +327,22 @@ async function login(){
       loginError.textContent='تم إنشاء الحساب. سجّل الدخول.';
       return;
     }
-    me=await api('/api/auth/login',{method:'POST',body:JSON.stringify({username:loginUser.value.trim(),password:loginPass.value,otp:loginOtp.value.trim().toUpperCase()})});
+    const response=emailChallenge
+      ? await api('/api/auth/email-code',{method:'POST',body:JSON.stringify({challenge:emailChallenge,code:loginEmailOtp.value.trim()})})
+      : await api('/api/auth/login',{method:'POST',body:JSON.stringify({username:loginUser.value.trim(),password:loginPass.value,otp:loginOtp.value.trim().toUpperCase()})});
+    if (response.email_challenge) {
+      loginPass.value='';
+      setEmailChallenge(response.email_challenge);
+      loginError.textContent='أرسلنا رمز الدخول إلى بريدك. أدخله خلال ثماني دقائق.';
+      return;
+    }
+    me=response;
+    if (emailChallenge) setEmailChallenge('');
     loginPass.value='';loginOtp.value='';
     await showApp();
   }catch(e){
+    if(e.message==='invalid_email_code'){loginEmailOtp.select();loginError.textContent='الرمز غير صحيح أو انتهت صلاحيته. للطلب من جديد، عُد لتسجيل الدخول.';return;}
+    if(e.message==='email_delivery_unavailable'){loginError.textContent='تعذّر إرسال رمز التحقق. حاول مرة أخرى بعد دقيقة.';return;}
     if(e.message==='mfa_required'||e.message==='invalid_otp'){otpField.classList.remove('hidden');loginOtp.focus();loginError.textContent=e.message==='invalid_otp'?'رمز غير صحيح أو سبق استخدامه. انتظر الرمز الجديد.':'أدخل الرمز من تطبيق المصادقة.';return;}
     if(e.status===429){loginError.textContent='محاولات كثيرة. انتظر قبل المحاولة مرة أخرى.';return;}
     loginError.textContent=needsSetup?(e.message==='invalid_setup_token'?'رمز التهيئة غير صحيح':'أدخل اسم مستخدم وكلمة مرور من 12 حرفاً على الأقل'):(e.status===401?'بيانات الدخول غير صحيحة':'تعذر فتح لوحة الإدارة. حاول مرة أخرى.');
@@ -390,6 +422,7 @@ document.addEventListener('keydown',event=>{
 adminBackdrop.onclick=()=>{toggleSidebar(false);menuBtn.focus()};
 menuBtn.onclick=()=>toggleSidebar(!side.classList.contains('open'));
 loginForm.onsubmit=event=>{event.preventDefault();login()};
+restartLogin.onclick=()=>{if(!loginBtn.disabled){setEmailChallenge('');loginError.textContent='';loginPass.focus()}};
 logoutBtn.onclick=async()=>{try{await api('/api/auth/logout',{method:'POST'})}catch{}location.reload()};
 adminProductSearch.addEventListener('input',renderProducts);
 adminProductCategory.addEventListener('change',renderProducts);

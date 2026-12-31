@@ -3,11 +3,19 @@ import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import bcrypt from "npm:bcryptjs@2.4.3";
 import { backgroundPages, readPageBackground, savePageBackground } from './page-backgrounds.ts';
 import { validImageUpload } from './media-validation.ts';
+import { deliverEmailCode, EMAIL_CHALLENGE, EMAIL_CODE, EMAIL_CODE_MINUTES, emailCodeDigest, emailLoginConfig, newEmailLoginChallenge } from './email-login.ts';
 
 import { imageParts, validPassword, validUsername, normalizeVariants, quoteItems, safeEqual, base32, verifyTotp, protectSecret, revealSecret, videoHeaderValid } from './security.ts';
 const PROXY_SECRET = Deno.env.get('DAMA_PROXY_SECRET') || '';
 const MFA_KEY = Deno.env.get('DAMA_MFA_KEY') || '';
 const MFA_REQUIRED = Deno.env.get('DAMA_REQUIRE_MFA') === '1';
+const EMAIL_LOGIN_ADMIN_ID = (Deno.env.get('DAMA_EMAIL_LOGIN_ADMIN_ID') || '').trim().toLowerCase();
+const EMAIL_LOGIN = emailLoginConfig({
+  to: (Deno.env.get('DAMA_EMAIL_LOGIN_ADDRESS') || '').trim().toLowerCase(),
+  from: Deno.env.get('DAMA_EMAIL_LOGIN_FROM') || '',
+  apiKey: Deno.env.get('DAMA_RESEND_API_KEY') || '',
+  codeKey: Deno.env.get('DAMA_EMAIL_LOGIN_CODE_KEY') || '',
+});
 const PUBLIC_SETTINGS = ['whatsapp','address','category_image_baklava','category_image_qashtah','category_image_kunafa','category_image_dry','category_image_icecream','category_image_gifts','home_hero_image','home_video_url','about_video_url','menu_data'];
 const CATEGORY_IMAGES = new Set(PUBLIC_SETTINGS.filter(key => key.startsWith('category_image_') || key === 'home_hero_image'));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -176,6 +184,46 @@ async function createSession(adminId: string,credentialVersion:string) {
   const { error } = await supabase.from('sessions').insert({ token_hash: hash, admin_id: adminId, expires_at: expires,credential_version:credentialVersion,last_seen_at:new Date().toISOString() });
   if (error) throw error;
   return token;
+}
+
+type LoginAdmin = {
+  id: string;
+  username: string;
+  role: string;
+  permissions: string[] | null;
+  credential_version: string;
+  mfa_secret: string | null;
+};
+
+async function signedIn(admin: LoginAdmin) {
+  const session = await createSession(admin.id, admin.credential_version);
+  await audit(admin.id, 'login', null, 200);
+  return json({
+    id: admin.id, username: admin.username, role: admin.role,
+    permissions: admin.permissions || [], mfa_enabled: Boolean(admin.mfa_secret),
+  }, 200, { 'x-dama-session': session });
+}
+
+async function requestEmailCode(admin: LoginAdmin, config: NonNullable<typeof EMAIL_LOGIN>) {
+  if (!await rateTake('login:email:send:' + admin.id, 1, 60)) return json({ error: 'too_many_attempts' }, 429);
+  const { token, code } = newEmailLoginChallenge();
+  const tokenHash = await sha256(token);
+  const { error } = await supabase.from('admin_email_challenges').upsert({
+    admin_id: admin.id,
+    credential_version: admin.credential_version,
+    token_hash: tokenHash,
+    code_hash: emailCodeDigest(config.codeKey, token, code),
+    expires_at: new Date(Date.now() + EMAIL_CODE_MINUTES * 60_000).toISOString(),
+    attempts: 0,
+  }, { onConflict: 'admin_id' });
+  if (error) throw error;
+  if (!await deliverEmailCode(config, code, tokenHash)) {
+    await supabase.from('admin_email_challenges').delete().eq('token_hash', tokenHash);
+    await audit(admin.id, 'login_email_delivery_failed', null, 503);
+    return json({ error: 'email_delivery_unavailable' }, 503);
+  }
+  await audit(admin.id, 'login_email_sent', null, 202);
+  return json({ email_challenge: token }, 202);
 }
 
 async function publicSettings(version = Date.now()) {
@@ -349,6 +397,10 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
     const validPasswordResult=await bcrypt.compare(password,admin?.password_hash||DUMMY_PASSWORD_HASH);
     const valid=!!admin&&validPasswordResult;
     if(!valid){await audit(null,'login_failed',null,401);return json({error:'invalid_credentials'},401);}
+    const needsEmail = admin.id === EMAIL_LOGIN_ADMIN_ID;
+    if (needsEmail && EMAIL_LOGIN?.to !== admin.username.toLowerCase()) {
+      return json({ error: 'email_delivery_unavailable' }, 503);
+    }
     if(admin.mfa_secret){
       if(!b.otp)return json({error:'mfa_required'},403);
       if(typeof b.otp==='string'&&/^[A-Z2-7]{26}$/.test(b.otp)){
@@ -363,9 +415,37 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
         if(ue||!used)return json({error:'invalid_otp'},401);
       }
     }
-    const session=await createSession(admin.id,admin.credential_version);
-    await audit(admin.id,'login',null,200);
-    return json({id:admin.id,username:admin.username,role:admin.role,permissions:admin.permissions||[],mfa_enabled:Boolean(admin.mfa_secret)},200,{'x-dama-session':session});
+    if (needsEmail && EMAIL_LOGIN) return requestEmailCode(admin, EMAIL_LOGIN);
+    return signedIn(admin);
+  }
+
+  if (path === '/api/auth/email-code' && method === 'POST') {
+    if (!EMAIL_LOGIN || !UUID.test(EMAIL_LOGIN_ADMIN_ID)) return json({ error: 'not_found' }, 404);
+    const input = await bodyJson(req);
+    const token = input?.challenge;
+    const code = input?.code;
+    if (typeof token !== 'string' || !EMAIL_CHALLENGE.test(token) ||
+        typeof code !== 'string' || !EMAIL_CODE.test(code)) return json({ error: 'invalid_email_code' }, 401);
+    const ip = req.headers.get('x-dama-client-ip') || 'unknown';
+    if (!await rateTake('login:email:confirm', 180, 60) || !await rateTake('login:email:ip:' + ip, 30, 60)) {
+      return json({ error: 'too_many_attempts' }, 429);
+    }
+    const { data: confirmed, error: verifyError } = await supabase.rpc('dama_verify_admin_email', {
+      p_admin_id: EMAIL_LOGIN_ADMIN_ID,
+      p_email: EMAIL_LOGIN.to,
+      p_token_hash: await sha256(token),
+      p_code_hash: emailCodeDigest(EMAIL_LOGIN.codeKey, token, code),
+    }).maybeSingle<{ admin_id: string; credential_version: string }>();
+    if (verifyError) throw verifyError;
+    if (!confirmed) return json({ error: 'invalid_email_code' }, 401);
+    const { data: admin, error } = await supabase.from('admins')
+      .select('id,username,role,permissions,credential_version,mfa_secret')
+      .eq('id', confirmed.admin_id)
+      .eq('credential_version', confirmed.credential_version)
+      .maybeSingle<LoginAdmin>();
+    if (error) throw error;
+    if (!admin || admin.username.toLowerCase() !== EMAIL_LOGIN.to) return json({ error: 'invalid_email_code' }, 401);
+    return signedIn(admin);
   }
 
   if (path === '/api/auth/logout' && method === 'POST') {
