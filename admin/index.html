@@ -42,6 +42,10 @@
 <div id="mfaConfirmBox" hidden><p class="muted">أضف المفتاح في تطبيق Authenticator يدوياً، واختر نوع TOTP (زمني)، ثم أدخل الرمز المؤقت. لا تشارك المفتاح.</p><output id="mfaSecret" style="overflow-wrap:anywhere"></output>
 <div class="field"><label for="mfaCode">رمز التحقق</label><input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
 <button class="btn gold" id="mfaConfirm" type="button">تأكيد وتفعيل</button></div></div>
+<details id="passwordSettings"><summary>تغيير كلمة المرور</summary>
+<div class="field"><label for="currentPassword">كلمة المرور الحالية</label><input id="currentPassword" type="password" autocomplete="current-password"></div>
+<div class="field"><label for="newPassword">كلمة المرور الجديدة</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12"></div>
+<button class="btn gold" id="changePassword" type="button">حفظ وتسجيل الخروج</button></details>
 <div class="field"><label for="quoteRef">مرجع السعر من رسالة واتساب</label><input id="quoteRef" autocomplete="off"></div>
 <button class="btn ghost" id="verifyQuote" type="button">التحقق من السعر والطلب</button><pre id="quoteResult" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
 <button class="btn ghost" value="close">إغلاق</button></form></dialog>
@@ -281,13 +285,11 @@ async function init(){
     if(new URLSearchParams(location.search).get('page')==='media')navMedia.click();
     return;
   }
-  const setupFromUrl=new URLSearchParams(location.search).get('setup')||'';
   try{
     const s=await api('/api/setup/status');
     needsSetup=!!s.needs_setup;
     if(needsSetup){
       setupTokenField.classList.remove('hidden');
-      setupToken.value=setupFromUrl;
       loginBtn.textContent='إنشاء المدير الرئيسي';
       document.querySelector('.login-card .muted').textContent='تهيئة آمنة لأول مدير في لوحة Dama Rose';
       return;
@@ -547,12 +549,25 @@ window.DamaAdmin={api,fileData,can,refresh,getProducts:()=>products,getOffers:()
 securityBtn.onclick=()=>{
  if(mediaPreviewMode)return;
  mfaEnrollment.hidden=Boolean(me?.mfa_enabled);
- securityState.textContent=me?.mfa_enabled?'التحقق الثنائي مفعّل.':'فعّل التحقق الثنائي قبل إلزام جميع الحسابات.';
+ securityState.textContent=me?.mfa_enabled?'التحقق الثنائي مفعّل.':'فعّل تطبيق المصادقة للوصول إلى أدوات الإدارة.';
  securityDialog.showModal();
 };
-let mfaCompleted=false;securityDialog.addEventListener('close',()=>{if(mfaCompleted){location.reload();return;}mfaPass.value='';mfaCode.value='';mfaSecret.textContent='';mfaConfirmBox.hidden=true;quoteRef.value='';quoteResult.textContent='';});
+let mfaCompleted=false;securityDialog.addEventListener('close',()=>{if(mfaCompleted){location.reload();return;}mfaPass.value='';mfaCode.value='';currentPassword.value='';newPassword.value='';passwordSettings.open=false;mfaSecret.textContent='';mfaConfirmBox.hidden=true;quoteRef.value='';quoteResult.textContent='';});
 mfaStart.onclick=async()=>{mfaStart.disabled=true;try{const r=await api('/api/auth/mfa/start',{method:'POST',body:JSON.stringify({password:mfaPass.value})});mfaSecret.textContent=r.secret;mfaPass.value='';mfaConfirmBox.hidden=false;securityState.textContent='أضف المفتاح الآن؛ صالح لعشر دقائق.';}catch{securityState.textContent='تعذّر بدء التحقق. تحقق من كلمة المرور.';}finally{mfaStart.disabled=false}};
 mfaConfirm.onclick=async()=>{mfaConfirm.disabled=true;try{const r=await api('/api/auth/mfa/confirm',{method:'POST',body:JSON.stringify({otp:mfaCode.value.trim()})});mfaSecret.textContent='';mfaEnrollment.hidden=true;quoteResult.textContent=r.recoveryCodes.join('\n');securityState.textContent='احفظ رموز الاسترداد الثمانية في مكان آمن الآن. كل رمز يستخدم مرة واحدة فقط. بعد الإغلاق سجّل الدخول مجدداً.';mfaCompleted=true;}catch{securityState.textContent='تعذّر التفعيل. تحقق من الرمز.';}finally{mfaConfirm.disabled=false}};
+changePassword.onclick=async()=>{
+ if(mfaCompleted)return;
+ changePassword.disabled=true;
+ try {
+  await api('/api/auth/reset-password',{method:'POST',body:JSON.stringify({current_password:currentPassword.value,password:newPassword.value})});
+  location.reload();
+ } catch(e) {
+  const failures={invalid_credentials:'تحقق من كلمة المرور الحالية أو أعد المحاولة بعد قليل.',invalid_password:'استخدم كلمة مرور جديدة من 12 حرفاً على الأقل وبحد أقصى 72 بايت.',password_unchanged:'اختر كلمة مرور مختلفة عن الحالية.',session_expired:'انتهت الجلسة. سجّل الدخول مجدداً.'};
+  securityState.textContent=failures[e.message]||'تعذّر تغيير كلمة المرور.';
+ } finally {
+  currentPassword.value='';newPassword.value='';changePassword.disabled=false;
+ }
+};
 verifyQuote.onclick=async()=>{verifyQuote.disabled=true;try{const q=await api('/api/admin/quote/verify',{method:'POST',body:JSON.stringify({reference:quoteRef.value.trim()})});quoteResult.textContent=q.items.map(x=>x.name+' — '+x.option+' × '+x.quantity+' — '+(x.price*x.quantity).toFixed(3)+' ر.ع').join('\n')+'\nالإجمالي: '+(q.total_baisa/1000).toFixed(3)+' ر.ع';}catch{quoteResult.textContent='المرجع غير صالح أو انتهت صلاحيته.';}finally{verifyQuote.disabled=false}};
 init();
 </script>

@@ -8,7 +8,8 @@ import { deliverEmailCode, EMAIL_CHALLENGE, EMAIL_CODE, EMAIL_CODE_MINUTES, emai
 import { imageParts, validPassword, validUsername, normalizeVariants, quoteItems, safeEqual, base32, verifyTotp, protectSecret, revealSecret, videoHeaderValid } from './security.ts';
 const PROXY_SECRET = Deno.env.get('DAMA_PROXY_SECRET') || '';
 const MFA_KEY = Deno.env.get('DAMA_MFA_KEY') || '';
-const MFA_REQUIRED = Deno.env.get('DAMA_REQUIRE_MFA') === '1';
+const MFA_REQUIRED = Deno.env.get('DAMA_REQUIRE_MFA') !== '0';
+const OWNER_SETUP_ENABLED = Deno.env.get('DAMA_ENABLE_OWNER_SETUP') === '1';
 const EMAIL_LOGIN_ADMIN_ID = (Deno.env.get('DAMA_EMAIL_LOGIN_ADMIN_ID') || '').trim().toLowerCase();
 const EMAIL_LOGIN = emailLoginConfig({
   to: (Deno.env.get('DAMA_EMAIL_LOGIN_ADDRESS') || '').trim().toLowerCase(),
@@ -127,7 +128,7 @@ async function getAdmin(req: Request) {
     .select('admin_id').maybeSingle();
   if (error || !touched) return null;
   const {mfa_secret,credential_version,...safe}=admin;
-  return {...safe,mfa_enabled:Boolean(mfa_secret)};
+  return {...safe,credential_version,mfa_enabled:Boolean(mfa_secret)};
 }
 
 function hasPerm(admin: any, perm: string) {
@@ -296,13 +297,16 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
   }
 
   if (path === '/api/setup/status' && method === 'GET') {
+    if (!OWNER_SETUP_ENABLED) return json({needs_setup:false});
     const { count, error } = await supabase.from('admins').select('*',{count:'exact',head:true}).eq('role','owner');
     if (error) throw error;
     return json({needs_setup:(count||0)===0});
   }
 
   if (path === '/api/setup/owner' && method === 'POST') {
-    const { count } = await supabase.from('admins').select('*',{count:'exact',head:true}).eq('role','owner');
+    if (!OWNER_SETUP_ENABLED) return json({error:'not_found'},404);
+    const { count, error: countError } = await supabase.from('admins').select('*',{count:'exact',head:true}).eq('role','owner');
+    if (countError) throw countError;
     if ((count||0) > 0) return json({error:'already_configured'},409);
     if(!await rateTake('setup:global',10))return json({error:'too_many_attempts'},429);
     const b:any = await bodyJson(req);
@@ -372,15 +376,19 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
   }
   if (path === '/api/auth/reset-password' && method === 'POST') {
     const current = await getAdmin(req);
-    if (!current || current.role !== 'owner') return json({error:'unauthorized'},401);
-    if (MFA_REQUIRED && !current.mfa_enabled) return json({error:'mfa_enrollment_required'},403);
+    if (!current) return json({error:'unauthorized'},401);
     const b:any = await bodyJson(req);
     const password = String(b.password||'');
     if (!validPassword(password)) return json({error:'invalid_password'},400);
     if(!await rateTake('reset:'+current.id,5)||!await requireCurrentPassword(current.id,b.current_password))return json({error:'invalid_credentials'},401);
     const password_hash = await bcrypt.hash(password,12);
-    const { error } = await supabase.from('admins').update({password_hash}).eq('id',current.id);
+    if (password === b.current_password) return json({error:'password_unchanged'},400);
+    const { data: changed, error } = await supabase.from('admins')
+      .update({password_hash, mfa_pending:null, mfa_pending_until:null})
+      .eq('id',current.id).eq('credential_version',current.credential_version)
+      .select('id').maybeSingle();
     if (error) throw error;
+    if (!changed) return json({error:'session_expired'},401);
     await audit(current.id,'password_changed',current.id,200);
     await supabase.from('sessions').delete().eq('admin_id',current.id);
     return json({ok:true},200,{'x-dama-clear-session':'1'});
@@ -445,6 +453,7 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
       .maybeSingle<LoginAdmin>();
     if (error) throw error;
     if (!admin || admin.username.toLowerCase() !== EMAIL_LOGIN.to) return json({ error: 'invalid_email_code' }, 401);
+    await audit(admin.id,'login_email_verified',null,200);
     return signedIn(admin);
   }
 
@@ -459,7 +468,9 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
 
   if (path === '/api/auth/me' && method === 'GET') {
     const admin = await getAdmin(req);
-    return admin ? json(admin) : json({error:'unauthorized'},401);
+    if (!admin) return json({error:'unauthorized'},401);
+    const {credential_version: _credentialVersion, ...account} = admin;
+    return json(account);
   }
 
   if(path==='/api/quote'&&method==='POST'){
@@ -491,7 +502,7 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
     if(!await requireCurrentPassword(admin.id,b.password))return json({error:'invalid_credentials'},401);
     const secret=base32(crypto.getRandomValues(new Uint8Array(20)));
     const cipher=await protectSecret(secret,MFA_KEY);
-    const {data,error}=await supabase.from('admins').update({mfa_pending:cipher,mfa_pending_until:new Date(Date.now()+10*60*1000).toISOString()}).eq('id',admin.id).is('mfa_secret',null).select('id').maybeSingle();
+    const {data,error}=await supabase.from('admins').update({mfa_pending:cipher,mfa_pending_until:new Date(Date.now()+10*60*1000).toISOString()}).eq('id',admin.id).eq('credential_version',admin.credential_version).is('mfa_secret',null).select('id').maybeSingle();
     if(error||!data)return json({error:'forbidden'},403);
     return json({secret,issuer:'Dama Rose',account:admin.username});
   }

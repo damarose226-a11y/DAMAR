@@ -11,6 +11,7 @@ const manager={...owner,id:'22222222-2222-4222-8222-222222222222',username:'fixt
 const products=[{id:'33333333-3333-4333-8333-333333333333',name_ar:'بقلاوة',name_en:'Baklava',is_visible:true}];
 const variants=[{product_id:products[0].id,label:'1kg',price_omr:'3.125'}];
 const sessions=[];const quotes=[];const events=[];
+const enforceMfa = process.argv.includes('--require-mfa');
 const fake=http.createServer(async(req,res)=>{
  const u=new URL(req.url,'http://fixture');const chunks=[];for await(const c of req)chunks.push(c);
  const payload=chunks.length?JSON.parse(Buffer.concat(chunks).toString()):null;
@@ -18,7 +19,17 @@ const fake=http.createServer(async(req,res)=>{
  if(table==='dama_rate_take')return send(true);
  if(table==='security_audit'){events.push(payload);return send([],201)}
  if(table==='sessions'&&req.method==='POST'){sessions.push(payload);return send([],201)}
- if(table==='sessions'&&req.method==='DELETE')return send([]);
+ if(table==='sessions'&&req.method==='DELETE'){
+  const adminId=u.searchParams.get('admin_id');
+  for(let i=sessions.length-1;i>=0;i--)if(adminId==='eq.'+sessions[i].admin_id)sessions.splice(i,1);
+  return send([]);
+ }
+ if(table==='admins'&&req.method==='PATCH'){
+  const account=[owner,manager].find(x=>u.searchParams.get('id')==='eq.'+x.id&&u.searchParams.get('credential_version')==='eq.'+x.credential_version);
+  if(!account)return send([]);
+  Object.assign(account,payload,{credential_version:'rotated-fixture-version'});
+  return send({id:account.id});
+ }
  if(table==='sessions'&&req.method==='PATCH'){
   const row = sessions.find(x=>u.searchParams.get('token_hash')==='eq.'+x.token_hash);
   if(!row)return send([]);
@@ -44,7 +55,7 @@ const fake=http.createServer(async(req,res)=>{
 fake.listen(0,'127.0.0.1');await once(fake,'listening');const port=fake.address().port;
 const secret='fixture-proxy-secret-12345678901234567890';
 const child=spawn(process.env.DENO_BIN||'deno',['run','--node-modules-dir=manual','--no-lock','--allow-env','--allow-net=127.0.0.1:'+port+',0.0.0.0:8000','supabase/functions/dama-api/index.ts'],{
- env:{...process.env,SUPABASE_URL:'http://127.0.0.1:'+port,SUPABASE_SERVICE_ROLE_KEY:'fake-test-role-only',DAMA_PROXY_SECRET:secret,DAMA_MFA_KEY:'fake-key-for-isolated-tests-only-123456789',DAMA_REQUIRE_MFA:'0'},stdio:['ignore','pipe','pipe']});
+ env:{...process.env,SUPABASE_URL:'http://127.0.0.1:'+port,SUPABASE_SERVICE_ROLE_KEY:'fake-test-role-only',DAMA_PROXY_SECRET:secret,DAMA_MFA_KEY:'fake-key-for-isolated-tests-only-123456789',DAMA_REQUIRE_MFA:enforceMfa?'':'0',DAMA_ENABLE_OWNER_SETUP:''},stdio:['ignore','pipe','pipe']});
 let logs='';child.stdout.on('data',c=>logs+=c);child.stderr.on('data',c=>logs+=c);
 const url='http://127.0.0.1:8000/functions/v1/dama-api';
 let passed=0;
@@ -59,17 +70,29 @@ try{
  r=await call('/api/admin/products');assert.equal(r.status,401);passed++;
  r=await call('/api/auth/login',{body:{username:owner.username,password:'wrong'}});assert.equal(r.status,401);passed++;
  r=await call('/api/auth/login',{body:{username:owner.username,password}});assert.equal(r.status,200);const session=r.headers.get('x-dama-session');assert.ok(session);assert.ok(!('password_hash' in await r.json()));passed++;
- r=await call('/api/auth/me',{session});assert.equal(r.status,200);assert.equal((await r.json()).role,'owner');passed++;
+ r=await call('/api/auth/me',{session});assert.equal(r.status,200);const profile=await r.json();assert.equal(profile.role,'owner');assert.ok(!('credential_version' in profile));passed++;
+ r=await call('/api/setup/status');assert.deepEqual(await r.json(),{needs_setup:false});passed++;
+ r=await call('/api/setup/owner',{body:{}});assert.equal(r.status,404);passed++;
  r=await call('/api/auth/login',{body:{username:manager.username,password}});const mgr=r.headers.get('x-dama-session');assert.ok(mgr);
- r=await call('/api/admin/managers',{session:mgr});assert.equal(r.status,403);passed++;
+ r=await call('/api/admin/managers',{session:mgr});assert.equal(r.status,403);
+ assert.equal((await r.json()).error,enforceMfa?'mfa_enrollment_required':'owner_only');passed++;
  r=await call('/api/admin/products',{session:mgr,body:{ar:'fixture'}});assert.equal(r.status,403);passed++;
  r=await call('/api/quote',{body:{items:[{productId:products[0].id,option:'1kg',quantity:3}]}});assert.equal(r.status,200);const quote=await r.json();assert.equal(quote.totalBaisa,9375);passed++;
- r=await call('/api/admin/quote/verify',{session,body:{reference:quote.reference}});assert.equal(r.status,200);assert.equal((await r.json()).total_baisa,9375);passed++;
+ r=await call('/api/admin/quote/verify',{session,body:{reference:quote.reference}});assert.equal(r.status,enforceMfa?403:200);if(!enforceMfa)assert.equal((await r.json()).total_baisa,9375);passed++;
  r=await call('/api/admin/settings',{session,method:'PUT',body:{home_hero_image:'/api/category-image/home_hero_image?v=1'}});
- assert.equal(r.status,200);passed++;
+ assert.equal(r.status,enforceMfa?403:200);passed++;
  r=await fetch(url.replace('/dama-api','/dama-api-secure')+'/api/products',{headers:{'x-dama-proxy-secret':secret}});
  assert.equal(r.status,200);passed++;
- owner.credential_version='rotated';
- r=await call('/api/auth/me',{session});assert.equal(r.status,401);passed++;
+ const nextPassword='A-different-fixture-password-456';
+ r=await call('/api/auth/reset-password',{session:mgr,body:{current_password:'wrong',password:nextPassword}});
+ assert.equal(r.status,401);passed++;
+ r=await call('/api/auth/reset-password',{session:mgr,body:{current_password:password,password}});
+ assert.equal(r.status,400);assert.equal((await r.json()).error,'password_unchanged');passed++;
+ r=await call('/api/auth/reset-password',{session:mgr,body:{current_password:password,password:nextPassword}});
+ assert.equal(r.status,200);assert.equal(r.headers.get('x-dama-clear-session'),'1');passed++;
+ r=await call('/api/auth/me',{session:mgr});assert.equal(r.status,401);passed++;
+ r=await call('/api/auth/login',{body:{username:manager.username,password}});assert.equal(r.status,401);passed++;
+ r=await call('/api/auth/login',{body:{username:manager.username,password:nextPassword}});assert.equal(r.status,200);passed++;
+ r=await call('/api/auth/me',{session});assert.equal(r.status,200);passed++;
  assert.ok(events.length);console.log('Edge HTTP smoke: '+passed+' checks passed; all requests loopback.');
 }finally{child.kill();fake.close()}
