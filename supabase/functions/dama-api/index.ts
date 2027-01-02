@@ -10,6 +10,7 @@ const PROXY_SECRET = Deno.env.get('DAMA_PROXY_SECRET') || '';
 const MFA_KEY = Deno.env.get('DAMA_MFA_KEY') || '';
 const MFA_REQUIRED = Deno.env.get('DAMA_REQUIRE_MFA') !== '0';
 const OWNER_SETUP_ENABLED = Deno.env.get('DAMA_ENABLE_OWNER_SETUP') === '1';
+const EMAIL_ONLY_MANAGER = Deno.env.get('DAMA_EMAIL_ONLY_MANAGER') === '1';
 const EMAIL_LOGIN_ADMIN_ID = (Deno.env.get('DAMA_EMAIL_LOGIN_ADMIN_ID') || '').trim().toLowerCase();
 const EMAIL_LOGIN = emailLoginConfig({
   to: (Deno.env.get('DAMA_EMAIL_LOGIN_ADDRESS') || '').trim().toLowerCase(),
@@ -112,7 +113,7 @@ async function getAdmin(req: Request) {
   const hash = await sessionHash(token);
   const now = new Date().toISOString();
   const { data: sess } = await supabase.from('sessions')
-    .select('admin_id,expires_at,credential_version')
+    .select('admin_id,expires_at,credential_version,email_verified')
     .eq('token_hash', hash)
     .gt('expires_at', now)
     .gt('last_seen_at',new Date(Date.now()-30*60*1000).toISOString())
@@ -123,12 +124,14 @@ async function getAdmin(req: Request) {
     .eq('id', sess.admin_id)
     .maybeSingle();
   if(!admin||admin.credential_version!==sess.credential_version)return null;
+  const restrictedManager = EMAIL_ONLY_MANAGER && admin.role === 'manager';
+  if (restrictedManager && (!matchesEmailAccount(admin) || !sess.email_verified)) return null;
   const { data: touched, error } = await supabase.from('sessions').update({ last_seen_at: now })
     .eq('token_hash', hash).eq('credential_version', admin.credential_version)
     .select('admin_id').maybeSingle();
   if (error || !touched) return null;
   const {mfa_secret,credential_version,...safe}=admin;
-  return {...safe,credential_version,mfa_enabled:Boolean(mfa_secret)};
+  return {...safe,credential_version,mfa_enabled:Boolean(mfa_secret),email_mfa:restrictedManager};
 }
 
 function hasPerm(admin: any, perm: string) {
@@ -168,6 +171,18 @@ async function authenticateRate(req:Request,username:string){
  const ip=req.headers.get('x-dama-client-ip')||'unknown';
  return await rateTake('login:global',300)&&await rateTake('login:ip:'+ip,30)&&await rateTake('login:user:'+username.toLowerCase(),10);
 }
+async function loginIpBlock(ipHash: string, recordFailure = false) {
+  const { data, error } = await supabase.rpc('dama_login_ip_block', {
+    p_ip_hash: ipHash, p_record_failure: recordFailure,
+  });
+  if (error) throw error;
+  return Number(data);
+}
+
+function loginBlocked(seconds: number) {
+  return json({error:'login_ip_blocked'},429,{'Retry-After':String(seconds)});
+}
+
 async function audit(actor:string|null,action:string,target:string|null,status:number){
  const {error}=await supabase.from('security_audit').insert({actor,action,target,status});
  if(error)console.error('security_audit_failed',error.code);
@@ -177,12 +192,12 @@ async function requireCurrentPassword(adminId:string,password:unknown){
  const {data}=await supabase.from('admins').select('password_hash').eq('id',adminId).maybeSingle();
  return Boolean(data&&await bcrypt.compare(password,data.password_hash));
 }
-async function createSession(adminId: string,credentialVersion:string) {
+async function createSession(adminId: string,credentialVersion:string,emailVerified:boolean) {
   const token = crypto.randomUUID().replaceAll('-','') + crypto.randomUUID().replaceAll('-','');
   const hash = await sessionHash(token);
   const expires = new Date(Date.now()+8*3600*1000).toISOString();
   await supabase.from('sessions').delete().lte('expires_at', new Date().toISOString());
-  const { error } = await supabase.from('sessions').insert({ token_hash: hash, admin_id: adminId, expires_at: expires,credential_version:credentialVersion,last_seen_at:new Date().toISOString() });
+  const { error } = await supabase.from('sessions').insert({ token_hash: hash, admin_id: adminId, expires_at: expires,credential_version:credentialVersion,email_verified:emailVerified,last_seen_at:new Date().toISOString() });
   if (error) throw error;
   return token;
 }
@@ -196,12 +211,17 @@ type LoginAdmin = {
   mfa_secret: string | null;
 };
 
-async function signedIn(admin: LoginAdmin) {
-  const session = await createSession(admin.id, admin.credential_version);
+function matchesEmailAccount(admin: Pick<LoginAdmin, 'id' | 'username'>) {
+  return Boolean(EMAIL_LOGIN && admin.id === EMAIL_LOGIN_ADMIN_ID && EMAIL_LOGIN.to === admin.username.toLowerCase());
+}
+
+async function signedIn(admin: LoginAdmin, emailVerified = false) {
+  const session = await createSession(admin.id, admin.credential_version, emailVerified);
   await audit(admin.id, 'login', null, 200);
   return json({
     id: admin.id, username: admin.username, role: admin.role,
     permissions: admin.permissions || [], mfa_enabled: Boolean(admin.mfa_secret),
+    email_mfa: EMAIL_ONLY_MANAGER && admin.role === 'manager' && emailVerified,
   }, 200, { 'x-dama-session': session });
 }
 
@@ -398,13 +418,30 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
     const b:any = await bodyJson(req);
     const username = String(b.username||'').trim();
     const password = String(b.password||'');
+    const ipHash = await sha256('admin-login:' + (req.headers.get('x-dama-client-ip') || 'unknown'));
+    const blocked = await loginIpBlock(ipHash);
+    if (blocked > 0) return loginBlocked(blocked);
     if(!validUsername(username)||!password||new TextEncoder().encode(password).length>72)return json({error:'invalid_credentials'},401);
     if(!await authenticateRate(req,username))return json({error:'too_many_attempts'},429);
-    const {data:admin,error}=await supabase.from('admins').select('*').eq('username',username).maybeSingle();
+    const admins = supabase.from('admins').select('*');
+    const {data:admin,error}=await (EMAIL_ONLY_MANAGER && UUID.test(EMAIL_LOGIN_ADMIN_ID) && EMAIL_LOGIN?.to===username.toLowerCase()
+      ? admins.eq('id',EMAIL_LOGIN_ADMIN_ID)
+      : admins.eq('username',username)).maybeSingle();
     if(error)throw error;
     const validPasswordResult=await bcrypt.compare(password,admin?.password_hash||DUMMY_PASSWORD_HASH);
     const valid=!!admin&&validPasswordResult;
-    if(!valid){await audit(null,'login_failed',null,401);return json({error:'invalid_credentials'},401);}
+    if (!valid) {
+      const retryAfter = await loginIpBlock(ipHash, true);
+      await audit(null,'login_failed',null,401);
+      return retryAfter > 0 ? loginBlocked(retryAfter) : json({error:'invalid_credentials'},401);
+    }
+    const activeBlock = await loginIpBlock(ipHash);
+    if (activeBlock > 0) return loginBlocked(activeBlock);
+    if (EMAIL_ONLY_MANAGER && admin.role === 'manager') {
+      if (admin.id !== EMAIL_LOGIN_ADMIN_ID) return json({error:'invalid_credentials'},401);
+      if (!EMAIL_LOGIN || !matchesEmailAccount(admin)) return json({error:'email_delivery_unavailable'},503);
+      return requestEmailCode(admin,EMAIL_LOGIN);
+    }
     const needsEmail = admin.id === EMAIL_LOGIN_ADMIN_ID;
     if (needsEmail && EMAIL_LOGIN?.to !== admin.username.toLowerCase()) {
       return json({ error: 'email_delivery_unavailable' }, 503);
@@ -435,6 +472,8 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
     if (typeof token !== 'string' || !EMAIL_CHALLENGE.test(token) ||
         typeof code !== 'string' || !EMAIL_CODE.test(code)) return json({ error: 'invalid_email_code' }, 401);
     const ip = req.headers.get('x-dama-client-ip') || 'unknown';
+    const blocked = await loginIpBlock(await sha256('admin-login:' + ip));
+    if (blocked > 0) return loginBlocked(blocked);
     if (!await rateTake('login:email:confirm', 180, 60) || !await rateTake('login:email:ip:' + ip, 30, 60)) {
       return json({ error: 'too_many_attempts' }, 429);
     }
@@ -454,7 +493,7 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
     if (error) throw error;
     if (!admin || admin.username.toLowerCase() !== EMAIL_LOGIN.to) return json({ error: 'invalid_email_code' }, 401);
     await audit(admin.id,'login_email_verified',null,200);
-    return signedIn(admin);
+    return signedIn(admin,true);
   }
 
   if (path === '/api/auth/logout' && method === 'POST') {
@@ -525,7 +564,7 @@ async function handler(req: Request, adminSession: Awaited<ReturnType<typeof get
   if(!path.startsWith('/api/admin/'))return json({error:'not_found'},404);
   const admin = adminSession;
   if (!admin) return json({error:'unauthorized'},401);
-  if(MFA_REQUIRED&&!admin.mfa_enabled)return json({error:'mfa_enrollment_required'},403);
+  if(MFA_REQUIRED&&!admin.mfa_enabled&&!admin.email_mfa)return json({error:'mfa_enrollment_required'},403);
   if (path.startsWith('/api/admin/product-image/') && method === 'GET') {
     return productImage(path.slice('/api/admin/product-image/'.length), true);
   }

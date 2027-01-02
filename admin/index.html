@@ -51,7 +51,7 @@
 <button class="btn ghost" value="close">إغلاق</button></form></dialog>
 <section id="loginView" class="login">
 <form id="loginForm" class="login-card"><img src="/logo.png" width="105" height="105" alt="Dama Rose"><h1>لوحة إدارة داما روز</h1><p class="muted login-caption">دخول المديرين المصرح لهم فقط</p>
-<div class="field"><label for="loginUser">اسم المستخدم</label><input id="loginUser" autocomplete="username" required></div>
+<div class="field"><label for="loginUser">البريد الإلكتروني أو اسم المستخدم</label><input id="loginUser" autocomplete="username" required></div>
 <div class="field"><label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" autocomplete="current-password" required></div>
 <div class="field hidden" id="otpField"><label for="loginOtp">رمز Authenticator أو رمز الاسترداد</label><input id="loginOtp" autocomplete="one-time-code" maxlength="26"></div>
 <div class="field hidden" id="emailOtpField"><label for="loginEmailOtp">رمز التحقق من البريد</label><input id="loginEmailOtp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></div>
@@ -346,6 +346,7 @@ async function login(){
     if(e.message==='invalid_email_code'){loginEmailOtp.select();loginError.textContent='الرمز غير صحيح أو انتهت صلاحيته. للطلب من جديد، عُد لتسجيل الدخول.';return;}
     if(e.message==='email_delivery_unavailable'){loginError.textContent='تعذّر إرسال رمز التحقق. حاول مرة أخرى بعد دقيقة.';return;}
     if(e.message==='mfa_required'||e.message==='invalid_otp'){otpField.classList.remove('hidden');loginOtp.focus();loginError.textContent=e.message==='invalid_otp'?'رمز غير صحيح أو سبق استخدامه. انتظر الرمز الجديد.':'أدخل الرمز من تطبيق المصادقة.';return;}
+    if(e.message==='login_ip_blocked'){loginError.textContent='تم حظر تسجيل الدخول مؤقتاً لمدة ساعة بعد ثماني محاولات خاطئة.';return;}
     if(e.status===429){loginError.textContent='محاولات كثيرة. انتظر قبل المحاولة مرة أخرى.';return;}
     loginError.textContent=needsSetup?(e.message==='invalid_setup_token'?'رمز التهيئة غير صحيح':'أدخل اسم مستخدم وكلمة مرور من 12 حرفاً على الأقل'):(e.status===401?'بيانات الدخول غير صحيحة':'تعذر فتح لوحة الإدارة. حاول مرة أخرى.');
   }finally{loginBtn.disabled=false}
@@ -548,8 +549,8 @@ window.togglePick=async id=>{if(!can('picks_manage'))return;const p=products.fin
 window.DamaAdmin={api,fileData,can,refresh,getProducts:()=>products,getOffers:()=>offers,getSettings:()=>settings,getUser:()=>me,isMediaPreview:()=>mediaPreviewMode};
 securityBtn.onclick=()=>{
  if(mediaPreviewMode)return;
- mfaEnrollment.hidden=Boolean(me?.mfa_enabled);
- securityState.textContent=me?.mfa_enabled?'التحقق الثنائي مفعّل.':'فعّل تطبيق المصادقة للوصول إلى أدوات الإدارة.';
+ mfaEnrollment.hidden=Boolean(me?.mfa_enabled||me?.email_mfa);
+ securityState.textContent=me?.email_mfa?'تسجيل الدخول محمي برمز يُرسل إلى بريدك.':me?.mfa_enabled?'التحقق الثنائي مفعّل.':'فعّل تطبيق المصادقة للوصول إلى أدوات الإدارة.';
  securityDialog.showModal();
 };
 let mfaCompleted=false;securityDialog.addEventListener('close',()=>{if(mfaCompleted){location.reload();return;}mfaPass.value='';mfaCode.value='';currentPassword.value='';newPassword.value='';passwordSettings.open=false;mfaSecret.textContent='';mfaConfirmBox.hidden=true;quoteRef.value='';quoteResult.textContent='';});

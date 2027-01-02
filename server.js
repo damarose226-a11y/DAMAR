@@ -175,6 +175,8 @@ app.use('/api', async (req, res) => {
     if (req.method === 'HEAD') await upstream.body?.cancel();
     if (body?.length && !validType) return res.status(502).json({ error: 'invalid_upstream_type' });
     if (type) res.setHeader('Content-Type', type);
+    const retryAfter = upstream.headers.get('retry-after');
+    if (upstream.status === 429 && /^[1-9]\d{0,3}$/.test(retryAfter || '')) res.setHeader('Retry-After', retryAfter);
 
     if (publicRead && imageRoute && upstream.ok && !readOnlyPreview && !isolatedTest && type.startsWith('image/')) {
       res.setHeader('Cache-Control', 'public, max-age=300');

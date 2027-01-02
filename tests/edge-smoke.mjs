@@ -12,11 +12,18 @@ const products=[{id:'33333333-3333-4333-8333-333333333333',name_ar:'بقلاوة
 const variants=[{product_id:products[0].id,label:'1kg',price_omr:'3.125'}];
 const sessions=[];const quotes=[];const events=[];
 const enforceMfa = process.argv.includes('--require-mfa');
+const passwordFailures = new Map();
 const fake=http.createServer(async(req,res)=>{
  const u=new URL(req.url,'http://fixture');const chunks=[];for await(const c of req)chunks.push(c);
  const payload=chunks.length?JSON.parse(Buffer.concat(chunks).toString()):null;
  const table=u.pathname.split('/').pop();const send=(x,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(x))};
  if(table==='dama_rate_take')return send(true);
+ if(table==='dama_login_ip_block'){
+  const {p_ip_hash,p_record_failure}=payload;
+  const failures=(passwordFailures.get(p_ip_hash)||0)+(p_record_failure?1:0);
+  if(p_record_failure)passwordFailures.set(p_ip_hash,failures);
+  return send(failures>=8?3600:0);
+ }
  if(table==='security_audit'){events.push(payload);return send([],201)}
  if(table==='sessions'&&req.method==='POST'){sessions.push(payload);return send([],201)}
  if(table==='sessions'&&req.method==='DELETE'){
@@ -59,8 +66,8 @@ const child=spawn(process.env.DENO_BIN||'deno',['run','--node-modules-dir=manual
 let logs='';child.stdout.on('data',c=>logs+=c);child.stderr.on('data',c=>logs+=c);
 const url='http://127.0.0.1:8000/functions/v1/dama-api';
 let passed=0;
-async function call(path,{body,session,proxy=true,method=body===undefined?'GET':'POST'}={}){
- const headers={};if(proxy)headers['x-dama-proxy-secret']=secret;if(session)headers.cookie='dr_session='+session;if(body!==undefined)headers['content-type']='application/json';
+async function call(path,{body,session,proxy=true,ip,method=body===undefined?'GET':'POST'}={}){
+ const headers={};if(proxy)headers['x-dama-proxy-secret']=secret;if(ip)headers['x-dama-client-ip']=ip;if(session)headers.cookie='dr_session='+session;if(body!==undefined)headers['content-type']='application/json';
  return fetch(url+path,{headers,method,body:body!==undefined?JSON.stringify(body):undefined});
 }
 try{
@@ -94,5 +101,13 @@ try{
  r=await call('/api/auth/login',{body:{username:manager.username,password}});assert.equal(r.status,401);passed++;
  r=await call('/api/auth/login',{body:{username:manager.username,password:nextPassword}});assert.equal(r.status,200);passed++;
  r=await call('/api/auth/me',{session});assert.equal(r.status,200);passed++;
+ const distinctIp='192.0.2.10';
+ for(let n=1;n<=8;n++){
+  r=await call('/api/auth/login',{ip:distinctIp,body:{username:manager.username,password:'wrong'}});
+  assert.equal(r.status,n===8?429:401);
+ }
+ assert.equal(r.headers.get('retry-after'),'3600');passed++;
+ r=await call('/api/auth/login',{ip:distinctIp,body:{username:owner.username,password}});assert.equal(r.status,429);passed++;
+ r=await call('/api/auth/login',{ip:'192.0.2.11',body:{username:owner.username,password}});assert.equal(r.status,200);passed++;
  assert.ok(events.length);console.log('Edge HTTP smoke: '+passed+' checks passed; all requests loopback.');
 }finally{child.kill();fake.close()}
